@@ -441,6 +441,7 @@ mod tests {
             include_intro: false,
             write_manifest: true,
             target_subpath: None,
+            atelyr_status: None,
         };
         let res = export_song_bundle(game.path(), &overview.config, &bundle, sf, 22_050, &req).unwrap();
         assert_eq!(res.files.len(), 2);
@@ -469,6 +470,7 @@ mod tests {
             include_intro: true,
             write_manifest: false,
             target_subpath: None,
+            atelyr_status: None,
         };
         let res = export_song_bundle(game.path(), &overview.config, &bundle, sf, 22_050, &req).unwrap();
         assert_eq!(res.files.len(), 1);

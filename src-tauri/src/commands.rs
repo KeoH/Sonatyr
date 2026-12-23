@@ -4,17 +4,20 @@ use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
 use std::sync::{Arc, RwLock};
 
+use sonatyr_core::atelyr;
 use sonatyr_core::audio_engine::{render_events_to_wav, AudioEngine};
 use sonatyr_core::chiptune::chiptune_presets;
 use sonatyr_core::exporter::{detect_encoder_capabilities, export_song_bundle};
+use sonatyr_core::fs_util::atomic_write;
 use sonatyr_core::midi::{instrument_preview_events, note_preview_events_on_channel};
 use sonatyr_core::midi_input::{self, MidiInputEngine};
 use sonatyr_core::models::{
-    AppInfo, AudioStatus, ChannelEngine, ChiptunePatch, ChiptunePreset, EncoderCapabilities,
-    ExportSfxRequest, ExportSfxResult, ExportSongRequest, ExportSongResult, FolderCheckResult,
-    MachineConfig, MidiInputStatus, MidiPortInfo, PatternDocument, PatternNote, ProjectConfig,
-    ProjectOverview, SfxCategory, SfxDocument, SfxPreviewResult, SfxSummary, SongBundle,
-    SongDocument, SongSummary, SoundfontCandidate, TrackEngine,
+    AppInfo, AtelyrAssetStatus, AtelyrSyncSummary, AudioStatus, ChannelEngine, ChiptunePatch,
+    ChiptunePreset, EncoderCapabilities, ExportSfxRequest, ExportSfxResult, ExportSongRequest,
+    ExportSongResult, FolderCheckResult, MachineConfig, MidiInputStatus, MidiPortInfo,
+    PatternDocument, PatternNote, ProjectConfig, ProjectOverview, SfxCategory, SfxDocument,
+    SfxPreviewResult, SfxSummary, SongBundle, SongDocument, SongSummary, SoundfontCandidate,
+    TrackEngine,
 };
 use sonatyr_core::project;
 use sonatyr_core::sequencer::{
@@ -478,12 +481,24 @@ pub async fn export_song(
         .sound_font()
         .ok_or_else(|| "No valid SoundFont loaded".to_string())?;
     let sr = state.engine.sample_rate();
+    let atelyr_status = request.atelyr_status;
+    let root_for_sync = root.clone();
 
-    tauri::async_runtime::spawn_blocking(move || {
+    let result = tauri::async_runtime::spawn_blocking(move || {
         export_song_bundle(&root, &overview.config, &bundle, sf, sr, &request)
     })
     .await
-    .map_err(|e| format!("Export task failed: {e}"))?
+    .map_err(|e| format!("Export task failed: {e}"))??;
+
+    if let Some(status) = atelyr_status {
+        let mut all = result.files.clone();
+        if let Some(manifest) = &result.manifest_path {
+            all.push(manifest.clone());
+        }
+        let _ = atelyr::mark_exported_assets(&root_for_sync, &all, status)?;
+    }
+
+    Ok(result)
 }
 
 // ---------------------------------------------------------------------------
@@ -559,11 +574,82 @@ pub async fn export_sfx_doc(
     let overview = project::open_project(&root)?;
     let doc = sfx::load_sfx(&root, &request.slug)?;
     let sr = state.engine.sample_rate();
-    tauri::async_runtime::spawn_blocking(move || {
+    let atelyr_status = request.atelyr_status;
+    let root_for_sync = root.clone();
+
+    let result = tauri::async_runtime::spawn_blocking(move || {
         sfx::export_sfx(&root, &overview.config, &doc, sr, &request)
     })
     .await
-    .map_err(|e| format!("SFX export failed: {e}"))?
+    .map_err(|e| format!("SFX export failed: {e}"))??;
+
+    if let Some(status) = atelyr_status {
+        let mut all = result.files.clone();
+        if let Some(sb) = &result.soundbank_path {
+            all.push(sb.clone());
+        }
+        let _ = atelyr::mark_exported_assets(&root_for_sync, &all, status)?;
+    }
+
+    Ok(result)
+}
+
+// ---------------------------------------------------------------------------
+// Atelyr `.atelyr/assets-meta.json` Sync commands (Phase 3A)
+// ---------------------------------------------------------------------------
+
+#[tauri::command]
+pub async fn get_atelyr_status(state: State<'_, AppState>) -> Result<AtelyrSyncSummary, String> {
+    let root = state.require_project_root()?;
+    let overview = project::open_project(&root)?;
+    Ok(atelyr::inspect_atelyr_audio(&root, &overview.config.export_dir))
+}
+
+#[tauri::command]
+pub async fn sync_atelyr_assets(
+    state: State<'_, AppState>,
+    status: AtelyrAssetStatus,
+) -> Result<AtelyrSyncSummary, String> {
+    let root = state.require_project_root()?;
+    let overview = project::open_project(&root)?;
+    let _ = atelyr::sync_export_dir(&root, &overview.config.export_dir, status)?;
+    Ok(atelyr::inspect_atelyr_audio(&root, &overview.config.export_dir))
+}
+
+// ---------------------------------------------------------------------------
+// Vector PDF Score Export command (Phase 3C)
+// ---------------------------------------------------------------------------
+
+#[tauri::command]
+pub async fn export_score_pdf(
+    state: State<'_, AppState>,
+    dest_path: Option<String>,
+    file_name: String,
+    pdf_bytes: Vec<u8>,
+) -> Result<String, String> {
+    if pdf_bytes.is_empty() || !pdf_bytes.starts_with(b"%PDF-") {
+        return Err("Invalid PDF payload".to_string());
+    }
+    let out = if let Some(explicit) = dest_path.filter(|s| !s.trim().is_empty()) {
+        PathBuf::from(explicit)
+    } else {
+        let root = state.require_project_root()?;
+        let overview = project::open_project(&root)?;
+        let safe_name = file_name
+            .replace(['/', '\\'], "_")
+            .trim()
+            .to_string();
+        let name = if safe_name.is_empty() {
+            "score.pdf".to_string()
+        } else if safe_name.to_ascii_lowercase().ends_with(".pdf") {
+            safe_name
+        } else {
+            format!("{safe_name}.pdf")
+        };
+        project::resolve_export_path(&root, &overview.config.export_dir, &format!("scores/{name}"))?
+    };
+    atomic_write(&out, &pdf_bytes)?;
+    Ok(out.to_string_lossy().into_owned())
 }
 
 // ---------------------------------------------------------------------------
@@ -620,4 +706,49 @@ pub async fn stop_midi_recording_to_pattern(
     state
         .midi_input
         .stop_recording_quantized(bpm, grid_ticks, total_ticks)
+}
+
+#[tauri::command]
+pub async fn cancel_midi_recording(state: State<'_, AppState>) -> Result<MidiInputStatus, String> {
+    Ok(state.midi_input.cancel_recording())
+}
+
+#[tauri::command]
+pub async fn play_metronome_click(state: State<'_, AppState>, accent: bool) -> Result<(), String> {
+    let sr = state.engine.sample_rate().max(8_000);
+    let len_frames = ((sr as f32) * 0.024).round() as usize;
+    let freq = if accent { 1320.0f32 } else { 880.0f32 };
+    let gain = if accent { 0.42f32 } else { 0.28f32 };
+    let mut pcm = Vec::with_capacity(len_frames * 2);
+    for i in 0..len_frames {
+        let t = (i as f32) / (sr as f32);
+        let env = (-t * 160.0).exp() * (i as f32 / 12.0).min(1.0);
+        let s = (std::f32::consts::TAU * freq * t).sin() * env * gain;
+        pcm.push(s);
+        pcm.push(s);
+    }
+    state.engine.play_pcm_oneshot(pcm, sr);
+    Ok(())
+}
+
+#[tauri::command]
+pub async fn configure_midi_monitor_track(
+    state: State<'_, AppState>,
+    program: u8,
+    is_percussion: bool,
+    engine: TrackEngine,
+    chiptune_patch: Option<ChiptunePatch>,
+) -> Result<(), String> {
+    let ch = if is_percussion { 9u8 } else { 0u8 };
+    let ch_engine = if matches!(engine, TrackEngine::Chiptune) {
+        ChannelEngine::Chiptune(chiptune_patch.unwrap_or_default())
+    } else {
+        ChannelEngine::Soundfont
+    };
+    state.engine.set_channel_engines(&[(ch, ch_engine)]);
+    state.engine.set_channel_mix(&[(ch, 108, false)]);
+    if !is_percussion && !matches!(engine, TrackEngine::Chiptune) {
+        state.engine.send_live_midi(&[0xC0 | ch, program.min(127)]);
+    }
+    Ok(())
 }

@@ -270,6 +270,14 @@ const WAVEFORMS: readonly SfxWaveform[] = ['square', 'sine', 'saw', 'triangle', 
     </div>
   `,
   styles: `
+    :host {
+      flex: 1;
+      min-width: 0;
+      min-height: 0;
+      display: flex;
+      flex-direction: column;
+    }
+
     .sfx-root {
       flex: 1;
       min-height: 0;

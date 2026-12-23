@@ -57,6 +57,12 @@ pub fn run() {
                 machine_config: RwLock::new(machine_config),
                 active_project_root: RwLock::new(None),
             });
+
+            if let Some(win) = app.get_webview_window("main") {
+                if let Some(icon) = app.default_window_icon().cloned() {
+                    let _ = win.set_icon(icon);
+                }
+            }
             Ok(())
         })
         .invoke_handler(tauri::generate_handler![
@@ -108,6 +114,12 @@ pub fn run() {
             commands::set_midi_monitoring,
             commands::start_midi_recording,
             commands::stop_midi_recording_to_pattern,
+            commands::cancel_midi_recording,
+            commands::play_metronome_click,
+            commands::configure_midi_monitor_track,
+            commands::get_atelyr_status,
+            commands::sync_atelyr_assets,
+            commands::export_score_pdf,
         ])
         .run(tauri::generate_context!())
         .expect("error while running Sonatyr");

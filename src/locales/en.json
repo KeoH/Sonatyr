@@ -19,7 +19,38 @@
     "previewArpeggio": "Preview Instrument Arpeggio",
     "stopPlayback": "Stop Playback",
     "reloadSoundfonts": "Rescan SoundFonts",
+    "settings": "Preferences…",
     "about": "About Sonatyr"
+  },
+  "settings": {
+    "title": "Preferences",
+    "tabGeneral": "General",
+    "tabAudio": "Audio & SoundFont",
+    "tabMidi": "MIDI Input",
+    "tabProject": "Project",
+    "language": "Language",
+    "languageHint": "Choose the interface language for Sonatyr.",
+    "application": "Application",
+    "version": "Version",
+    "bundleId": "App ID"
+  },
+  "inspector": {
+    "track": "Selected Track",
+    "name": "Name",
+    "stem": "Stem",
+    "volume": "Volume",
+    "pan": "Pan",
+    "clip": "Selected Clip",
+    "songOverview": "Song Overview",
+    "pattern": "Active Pattern",
+    "notes": "Notes",
+    "clearNotes": "Clear Notes",
+    "midiCapture": "MIDI Capture",
+    "configure": "Configure…",
+    "armedTarget": "Target",
+    "notation": "Notation",
+    "sfxOutput": "SFX Output",
+    "soundbank": "Divyr SoundBank"
   },
   "welcome": {
     "start": "Start",
@@ -50,7 +81,6 @@
     "create": "Create",
     "deleteSong": "Delete song",
     "demoBadge": "Web Demo Mode",
-    "nativeBadge": "Native Rust Audio",
     "padTitle": "Interactive Audio Engine Pad",
     "padSubtitle": "Click keys or press A W S E D F T G Y H U J K on your keyboard to audition the active SoundFont in real time.",
     "instrument": "GM Instrument",
@@ -95,10 +125,19 @@
     "recording": "Recording MIDI take…",
     "rec": "Rec MIDI",
     "stopRec": "Stop Rec",
+    "metronome": "Metronome",
+    "cancelRec": "Cancel",
+    "stopAndSave": "Stop & Save",
+    "recordingInto": "Recording into {pattern} ({track})",
+    "barBeat": "Bar {bar} · Beat {beat}",
+    "capturedNotes": "{n} notes",
     "recordedNotes": "Added {n} quantized notes to pattern"
   },
   "score": {
     "tie": "Tie",
+    "exportPdf": "Export PDF",
+    "exportingPdf": "Exporting…",
+    "pdfSaved": "PDF saved",
     "hint": "Click staff to place note · Keys 1–5 durations · . dot · ↑/↓ step nudge · Del remove",
     "selectMelodic": "Select a melodic pattern (Treble, Bass, or Grand Staff) to edit notation."
   },
@@ -149,6 +188,15 @@
     "run": "Export",
     "exporting": "Rendering…",
     "done": "Export complete"
+  },
+  "atelyr": {
+    "badge": "Atelyr Sync",
+    "exportSyncLabel": "Atelyr Asset Status (.atelyr/assets-meta.json)",
+    "syncNone": "Do not update Atelyr",
+    "statusPlaceholder": "Mark exported files as Placeholder",
+    "statusFinal": "Mark exported files as Final",
+    "final": "Final",
+    "placeholder": "Placeholder"
   },
   "dock": {
     "title": "Inspector",

@@ -1,6 +1,7 @@
 //! `sonatyr-core` — Tauri-independent audio synthesis (SoundFont + Chiptune), MIDI,
 //! WAV/OGG/MP3 export, adaptive song sequencing, and modular `.sonatyr/` JSON project storage.
 
+pub mod atelyr;
 pub mod audio_engine;
 pub mod chiptune;
 pub mod exporter;
@@ -15,6 +16,10 @@ pub mod sfx;
 pub mod soundfont;
 pub mod wav;
 
+pub use atelyr::{
+    has_atelyr_workspace, inspect_atelyr_audio, mark_exported_assets, sync_export_dir,
+    AtelyrAssetRecord, AtelyrAssetsMetaFile, ASSETS_META_FILE, ATELYR_DIR,
+};
 pub use audio_engine::{
     render_events_offline, render_events_offline_with_engines, render_events_to_wav,
     render_file_offline, AudioEngine, ProgressEmitter, MAX_PLAYBACK_RATE, MIN_PLAYBACK_RATE,
