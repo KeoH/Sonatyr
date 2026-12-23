@@ -67,6 +67,18 @@
     "comingSoonTitle": "Próximamente en {phase}",
     "comingSoonBody": "El editor de {module} se construirá directamente sobre el modelo unificado de patrones a 480 TPQ iniciado en la Fase 0."
   },
+  "editor": {
+    "pattern": "Patrón",
+    "newPattern": "Nuevo patrón",
+    "clef": "Clave",
+    "playPattern": "Probar patrón",
+    "grid": "Rejilla",
+    "scale": "Escala",
+    "scaleLock": "Bloquear escala",
+    "chord": "Acorde",
+    "pianoHint": "Clic para añadir nota · Arrastra para mover/redimensionar · Clic derecho borra",
+    "drumHint": "Clic activa golpe · Clic derecho alterna Acento / Normal / Fantasma"
+  },
   "arrange": {
     "meter": "Compás",
     "key": "Tonalidad",

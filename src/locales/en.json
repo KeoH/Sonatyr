@@ -67,6 +67,18 @@
     "comingSoonTitle": "Coming in {phase}",
     "comingSoonBody": "The {module} editor will build directly on the unified 480 TPQ pattern model initialized in Phase 0."
   },
+  "editor": {
+    "pattern": "Pattern",
+    "newPattern": "New Pattern",
+    "clef": "Clef",
+    "playPattern": "Play Pattern",
+    "grid": "Grid",
+    "scale": "Scale",
+    "scaleLock": "Scale Lock",
+    "chord": "Chord",
+    "pianoHint": "Click to add note · Drag to move/resize · Right-click to delete",
+    "drumHint": "Click to toggle hit · Right-click cycles Accent / Normal / Ghost"
+  },
   "arrange": {
     "meter": "Meter",
     "key": "Key",
