@@ -1,5 +1,18 @@
 # Changelog
 
+## [0.3.0](https://github.com/KeoH/Sonatyr/compare/v0.2.0...v0.3.0) (2026-12-23)
+
+
+### Features
+
+* **midi:** add live recording HUD, metronome, preview notes, and track monitor sync ([8f31a97](https://github.com/KeoH/Sonatyr/commit/8f31a976c53bfa8fca77796b9b6f2dd32011c9b1))
+* **ui:** add Settings modal, move language selector, and make inspector contextual ([e473da5](https://github.com/KeoH/Sonatyr/commit/e473da5813b0b1821bfb993bbd25e0fb27a149f2))
+
+
+### Bug Fixes
+
+* **ui:** fix fullscreen flex layout, remove native badge, and install Linux desktop icon ([4721a64](https://github.com/KeoH/Sonatyr/commit/4721a64b97fb151a5c0a8c284753fc0752d007e3))
+
 ## [0.2.0](https://github.com/KeoH/Sonatyr/compare/v0.1.0...v0.2.0) (2026-12-23)
 
 
