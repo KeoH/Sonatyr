@@ -3,7 +3,7 @@ import { getCurrentWindow } from '@tauri-apps/api/window';
 import { AudioStore } from '../../core/audio.store';
 import { I18nService } from '../../core/i18n/i18n.service';
 import { ProjectStore } from '../../core/project.store';
-import { isTauriRuntime, TauriApiService } from '../../core/tauri-api.service';
+import { isTauriRuntime } from '../../core/tauri-api.service';
 import { UiLayoutStore } from '../../core/ui-layout.store';
 import { IconComponent } from '../icon/icon.component';
 
@@ -68,6 +68,11 @@ import { IconComponent } from '../icon/icon.component';
                 (click)="run('menu-file', closeProject)"
               >
                 <span>{{ i18n.t('menu.closeProject') }}</span>
+              </button>
+              <hr class="menu-sep" />
+              <button type="button" class="menu-item" (click)="run('menu-file', openSettings)">
+                <span>{{ i18n.t('menu.settings') }}</span>
+                <span class="shortcut">Ctrl+,</span>
               </button>
             </div>
           </div>
@@ -156,18 +161,8 @@ import { IconComponent } from '../icon/icon.component';
           }
         </div>
 
-        <!-- Right utilities & window controls -->
+        <!-- Right window controls -->
         <div class="right-controls">
-          <button
-            type="button"
-            class="lang-btn"
-            [title]="i18n.language() === 'es' ? 'Switch to English' : 'Cambiar a Español'"
-            (click)="toggleLanguage()"
-          >
-            <app-icon name="globe" [size]="13" />
-            <span>{{ i18n.language().toUpperCase() }}</span>
-          </button>
-
           @if (isTauri) {
             <div class="win-controls">
               <button type="button" class="win-btn" aria-label="Minimize" (click)="minimize()">
@@ -349,26 +344,6 @@ import { IconComponent } from '../icon/icon.component';
       gap: 6px;
     }
 
-    .lang-btn {
-      height: 24px;
-      padding: 0 8px;
-      border: 1px solid var(--border-subtle);
-      border-radius: var(--radius-sm);
-      background: var(--bg-surface);
-      color: var(--text-secondary);
-      font-size: 10.5px;
-      font-weight: 600;
-      display: inline-flex;
-      align-items: center;
-      gap: 4px;
-      margin-right: 4px;
-    }
-
-    .lang-btn:hover {
-      border-color: var(--accent-border);
-      color: var(--text-primary);
-    }
-
     .win-controls {
       display: inline-flex;
       height: 100%;
@@ -402,7 +377,6 @@ export class TopbarComponent {
   readonly project = inject(ProjectStore);
   readonly audio = inject(AudioStore);
   readonly layout = inject(UiLayoutStore);
-  private readonly api = inject(TauriApiService);
 
   readonly isTauri = isTauriRuntime();
   readonly maximized = signal(false);
@@ -457,12 +431,9 @@ export class TopbarComponent {
     this.layout.aboutOpen.set(true);
   };
 
-  toggleLanguage(): void {
-    const next = this.i18n.toggleLanguage();
-    if (this.api.available) {
-      void this.api.setLanguage(next);
-    }
-  }
+  openSettings = (): void => {
+    this.layout.openSettings('general');
+  };
 
   onDragMouseDown(event: MouseEvent): void {
     if (!this.isTauri || event.button !== 0) return;

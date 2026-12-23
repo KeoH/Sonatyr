@@ -19,7 +19,38 @@
     "previewArpeggio": "Preview Instrument Arpeggio",
     "stopPlayback": "Stop Playback",
     "reloadSoundfonts": "Rescan SoundFonts",
+    "settings": "Preferences…",
     "about": "About Sonatyr"
+  },
+  "settings": {
+    "title": "Preferences",
+    "tabGeneral": "General",
+    "tabAudio": "Audio & SoundFont",
+    "tabMidi": "MIDI Input",
+    "tabProject": "Project",
+    "language": "Language",
+    "languageHint": "Choose the interface language for Sonatyr.",
+    "application": "Application",
+    "version": "Version",
+    "bundleId": "App ID"
+  },
+  "inspector": {
+    "track": "Selected Track",
+    "name": "Name",
+    "stem": "Stem",
+    "volume": "Volume",
+    "pan": "Pan",
+    "clip": "Selected Clip",
+    "songOverview": "Song Overview",
+    "pattern": "Active Pattern",
+    "notes": "Notes",
+    "clearNotes": "Clear Notes",
+    "midiCapture": "MIDI Capture",
+    "configure": "Configure…",
+    "armedTarget": "Target",
+    "notation": "Notation",
+    "sfxOutput": "SFX Output",
+    "soundbank": "Divyr SoundBank"
   },
   "welcome": {
     "start": "Start",
@@ -94,6 +125,12 @@
     "recording": "Recording MIDI take…",
     "rec": "Rec MIDI",
     "stopRec": "Stop Rec",
+    "metronome": "Metronome",
+    "cancelRec": "Cancel",
+    "stopAndSave": "Stop & Save",
+    "recordingInto": "Recording into {pattern} ({track})",
+    "barBeat": "Bar {bar} · Beat {beat}",
+    "capturedNotes": "{n} notes",
     "recordedNotes": "Added {n} quantized notes to pattern"
   },
   "score": {

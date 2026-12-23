@@ -12,6 +12,7 @@ import {
 import { BottomTimelineComponent } from './components/bottom-timeline/bottom-timeline.component';
 import { ExportModalComponent } from './components/export-modal/export-modal.component';
 import { RightDockComponent } from './components/right-dock/right-dock.component';
+import { SettingsModalComponent } from './components/settings-modal/settings-modal.component';
 import { StudioToolbarComponent } from './components/studio-toolbar/studio-toolbar.component';
 import { StudioViewportComponent } from './components/studio-viewport/studio-viewport.component';
 import { TopbarComponent } from './components/topbar/topbar.component';
@@ -34,6 +35,7 @@ import { UiLayoutStore } from './core/ui-layout.store';
     RightDockComponent,
     BottomTimelineComponent,
     ExportModalComponent,
+    SettingsModalComponent,
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './app.html',
@@ -63,7 +65,10 @@ export class AppComponent implements OnInit {
   onGlobalKey(event: KeyboardEvent): void {
     const target = event.target as HTMLElement | null;
     if (target && ['INPUT', 'TEXTAREA', 'SELECT'].includes(target.tagName)) return;
-    if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 'e' && this.project.hasActiveProject()) {
+    if ((event.ctrlKey || event.metaKey) && event.key === ',') {
+      event.preventDefault();
+      this.layout.openSettings('general');
+    } else if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 'e' && this.project.hasActiveProject()) {
       event.preventDefault();
       this.layout.exportOpen.set(true);
     } else if (event.code === 'Space' && this.project.hasActiveProject() && this.layout.activeMode() !== 'studio') {

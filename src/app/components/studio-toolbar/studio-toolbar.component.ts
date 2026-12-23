@@ -41,6 +41,16 @@ const TOOLS: readonly ToolItem[] = [
           }
         </button>
       }
+      <div class="rail-spacer"></div>
+      <button
+        type="button"
+        class="rail-btn"
+        [title]="i18n.t('menu.settings')"
+        [attr.aria-label]="i18n.t('menu.settings')"
+        (click)="layout.openSettings('general')"
+      >
+        <app-icon name="settings" [size]="17" />
+      </button>
     </aside>
   `,
   styles: `
@@ -84,6 +94,10 @@ const TOOLS: readonly ToolItem[] = [
       background: var(--accent-dim);
       border-color: var(--accent-border);
       color: var(--accent-hover);
+    }
+
+    .rail-spacer {
+      flex: 1;
     }
 
     .phase-dot {
