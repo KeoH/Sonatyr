@@ -13,7 +13,7 @@
     "openDemo": "Open Demo Studio",
     "closeProject": "Close Project",
     "welcome": "Welcome Screen",
-    "exportTestWav": "Export Test WAV",
+    "exportTestWav": "Export Song…",
     "toggleRightDock": "Toggle Inspector Dock",
     "toggleTimeline": "Toggle Transport Bar",
     "previewArpeggio": "Preview Instrument Arpeggio",
@@ -37,10 +37,10 @@
     "initialize": "Initialize Project"
   },
   "toolbar": {
+    "stems": "Arrange & Stems",
+    "pianoroll": "Piano Roll & Drums",
+    "score": "Score Staff",
     "studio": "Audio Pad",
-    "stems": "Arrange & Stems (Phase 1)",
-    "pianoroll": "Piano Roll (Phase 1)",
-    "score": "Score Staff (Phase 1)",
     "sfx": "SFX Studio (Phase 2)"
   },
   "studio": {
@@ -67,6 +67,59 @@
     "comingSoonTitle": "Coming in {phase}",
     "comingSoonBody": "The {module} editor will build directly on the unified 480 TPQ pattern model initialized in Phase 0."
   },
+  "score": {
+    "tie": "Tie",
+    "hint": "Click staff to place note · Keys 1–5 durations · . dot · ↑/↓ step nudge · Del remove",
+    "selectMelodic": "Select a melodic pattern (Treble, Bass, or Grand Staff) to edit notation."
+  },
+  "editor": {
+    "pattern": "Pattern",
+    "newPattern": "New Pattern",
+    "clef": "Clef",
+    "playPattern": "Play Pattern",
+    "grid": "Grid",
+    "scale": "Scale",
+    "scaleLock": "Scale Lock",
+    "chord": "Chord",
+    "pianoHint": "Click to add note · Drag to move/resize · Right-click to delete",
+    "drumHint": "Click to toggle hit · Right-click cycles Accent / Normal / Ghost"
+  },
+  "arrange": {
+    "meter": "Meter",
+    "key": "Key",
+    "undo": "Undo",
+    "redo": "Redo",
+    "addTrack": "Track",
+    "addDrums": "Drums",
+    "export": "Export…",
+    "scenes": "Scenes",
+    "tracks": "Tracks",
+    "addStem": "Add stem",
+    "newStemPrompt": "New stem name (e.g. tension, boss):",
+    "newScenePrompt": "New scene name (e.g. stealth, victory):",
+    "bar": "Bar",
+    "repeats": "Repeats",
+    "transpose": "Transpose",
+    "editNotes": "Edit Pattern",
+    "duplicate": "Duplicate",
+    "mute": "Mute",
+    "unmute": "Unmute"
+  },
+  "export": {
+    "title": "Export Song",
+    "mode": "Export Mode",
+    "modeStems": "Adaptive Stems + Divyr manifest.json",
+    "modeFull": "Full Mix (Single File)",
+    "modeMidi": "Multitrack MIDI (.mid Format 1)",
+    "format": "Audio Format",
+    "seamlessLoop": "Seamless loop-tail wrapping (folds reverb tail into loop start)",
+    "includeIntro": "Include intro bars before loop region",
+    "writeManifest": "Write Divyr manifest.json alongside stems",
+    "subpath": "Subfolder inside export directory",
+    "run": "Export",
+    "exporting": "Rendering…",
+    "done": "Export complete"
+  },
   "dock": {
     "title": "Inspector",
     "soundfontSection": "SoundFont & Synth",
@@ -88,12 +141,15 @@
   },
   "timeline": {
     "transport": "Transport",
-    "playPreview": "Preview",
+    "playSong": "Play",
+    "pause": "Pause",
     "stop": "Stop",
+    "loop": "Loop",
     "bpm": "BPM",
     "meter": "Meter",
     "ready": "Ready",
-    "playing": "Playing"
+    "playing": "Playing",
+    "saving": "Saving…"
   },
   "about": {
     "title": "About Sonatyr",

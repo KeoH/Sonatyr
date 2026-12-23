@@ -42,6 +42,7 @@ const DEMO_SONG: SongDocument = {
       muted: false,
       solo: false,
       pattern_ids: ['pat_base_chords'],
+      clips: [],
     },
     {
       id: 'trk_lead',
@@ -55,6 +56,7 @@ const DEMO_SONG: SongDocument = {
       muted: false,
       solo: false,
       pattern_ids: ['pat_combat_lead'],
+      clips: [],
     },
   ],
   updated_at: new Date().toISOString(),

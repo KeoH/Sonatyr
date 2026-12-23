@@ -426,7 +426,7 @@ export class TopbarComponent {
   };
 
   exportTestWav = (): void => {
-    void this.audio.exportTestWav();
+    this.layout.exportOpen.set(true);
   };
 
   closeProject = (): void => {

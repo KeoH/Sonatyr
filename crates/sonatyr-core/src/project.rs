@@ -24,9 +24,9 @@ use uuid::Uuid;
 
 use crate::fs_util::{atomic_write, read_json, write_json_atomic};
 use crate::models::{
-    ExportFormat, FolderCheckResult, PatternClef, PatternDocument, PatternNote, ProjectConfig,
-    ProjectOverview, SceneDef, SongDocument, SongSummary, StemDef, TrackDef, TrackEngine,
-    PATTERN_SCHEMA_VERSION, PROJECT_SCHEMA_VERSION, SONG_SCHEMA_VERSION,
+    ClipDef, ExportFormat, FolderCheckResult, PatternClef, PatternDocument, PatternNote,
+    ProjectConfig, ProjectOverview, SceneDef, SongBundle, SongDocument, SongSummary, StemDef,
+    TrackDef, TrackEngine, PATTERN_SCHEMA_VERSION, PROJECT_SCHEMA_VERSION, SONG_SCHEMA_VERSION,
 };
 
 pub const SONATYR_DIR: &str = ".sonatyr";
@@ -413,11 +413,27 @@ pub fn create_song(game_root: &Path, title: &str, bpm: u32) -> Result<SongDocume
             muted: false,
             solo: false,
             pattern_ids: Vec::new(),
+            clips: Vec::new(),
         }],
         updated_at: now_iso(),
     };
     save_song(game_root, &doc)?;
     Ok(doc)
+}
+
+fn pnote(id: &str, tick: u32, duration: u32, key: u8, velocity: u8, staff: Option<&str>) -> PatternNote {
+    PatternNote {
+        id: id.to_string(),
+        tick,
+        duration,
+        key,
+        velocity,
+        voice: 0,
+        accidental: None,
+        tie_next: false,
+        arpeggio: false,
+        staff: staff.map(str::to_string),
+    }
 }
 
 fn create_starter_main_theme(game_root: &Path) -> Result<SongDocument, String> {
@@ -435,6 +451,14 @@ fn create_starter_main_theme(game_root: &Path) -> Result<SongDocument, String> {
             muted: false,
             solo: false,
             pattern_ids: vec!["pat_base_chords".to_string()],
+            clips: vec![ClipDef {
+                id: "clip_base_1".to_string(),
+                pattern_id: "pat_base_chords".to_string(),
+                start_bar: 0,
+                repeats: 1,
+                transpose: 0,
+                muted: false,
+            }],
         },
         TrackDef {
             id: "trk_lead".to_string(),
@@ -448,10 +472,40 @@ fn create_starter_main_theme(game_root: &Path) -> Result<SongDocument, String> {
             muted: false,
             solo: false,
             pattern_ids: vec!["pat_combat_lead".to_string()],
+            clips: vec![ClipDef {
+                id: "clip_lead_1".to_string(),
+                pattern_id: "pat_combat_lead".to_string(),
+                start_bar: 0,
+                repeats: 1,
+                transpose: 0,
+                muted: false,
+            }],
+        },
+        TrackDef {
+            id: "trk_drums".to_string(),
+            name: "Combat Drums".to_string(),
+            stem_id: "combat".to_string(),
+            engine: TrackEngine::Soundfont,
+            gm_program: 0,
+            is_percussion: true,
+            volume: 96,
+            pan: 0,
+            muted: false,
+            solo: false,
+            pattern_ids: vec!["pat_combat_drums".to_string()],
+            clips: vec![ClipDef {
+                id: "clip_drums_1".to_string(),
+                pattern_id: "pat_combat_drums".to_string(),
+                start_bar: 0,
+                repeats: 4,
+                transpose: 0,
+                muted: false,
+            }],
         },
     ];
     save_song(game_root, &doc)?;
 
+    // 4-bar progression in A minor: Am -> F -> C -> G
     let chords = PatternDocument {
         schema_version: PATTERN_SCHEMA_VERSION,
         id: "pat_base_chords".to_string(),
@@ -459,39 +513,26 @@ fn create_starter_main_theme(game_root: &Path) -> Result<SongDocument, String> {
         bars: 4,
         clef: PatternClef::Grand,
         notes: vec![
-            PatternNote {
-                id: "n1".to_string(),
-                tick: 0,
-                duration: 1920,
-                key: 57,
-                velocity: 84,
-                voice: 0,
-                accidental: None,
-                tie_next: false,
-                arpeggio: false,
-            },
-            PatternNote {
-                id: "n2".to_string(),
-                tick: 0,
-                duration: 1920,
-                key: 60,
-                velocity: 80,
-                voice: 0,
-                accidental: None,
-                tie_next: false,
-                arpeggio: false,
-            },
-            PatternNote {
-                id: "n3".to_string(),
-                tick: 0,
-                duration: 1920,
-                key: 64,
-                velocity: 80,
-                voice: 0,
-                accidental: None,
-                tie_next: false,
-                arpeggio: false,
-            },
+            // Bar 1: Am
+            pnote("c1", 0, 1920, 45, 78, Some("bass")),
+            pnote("c2", 0, 1920, 57, 74, Some("treble")),
+            pnote("c3", 0, 1920, 60, 74, Some("treble")),
+            pnote("c4", 0, 1920, 64, 74, Some("treble")),
+            // Bar 2: F
+            pnote("c5", 1920, 1920, 41, 78, Some("bass")),
+            pnote("c6", 1920, 1920, 53, 74, Some("treble")),
+            pnote("c7", 1920, 1920, 57, 74, Some("treble")),
+            pnote("c8", 1920, 1920, 60, 74, Some("treble")),
+            // Bar 3: C
+            pnote("c9", 3840, 1920, 48, 78, Some("bass")),
+            pnote("c10", 3840, 1920, 55, 74, Some("treble")),
+            pnote("c11", 3840, 1920, 60, 74, Some("treble")),
+            pnote("c12", 3840, 1920, 64, 74, Some("treble")),
+            // Bar 4: G
+            pnote("c13", 5760, 1920, 43, 78, Some("bass")),
+            pnote("c14", 5760, 1920, 55, 74, Some("treble")),
+            pnote("c15", 5760, 1920, 59, 74, Some("treble")),
+            pnote("c16", 5760, 1920, 62, 74, Some("treble")),
         ],
     };
     let lead = PatternDocument {
@@ -501,32 +542,42 @@ fn create_starter_main_theme(game_root: &Path) -> Result<SongDocument, String> {
         bars: 4,
         clef: PatternClef::Treble,
         notes: vec![
-            PatternNote {
-                id: "l1".to_string(),
-                tick: 0,
-                duration: 480,
-                key: 69,
-                velocity: 92,
-                voice: 0,
-                accidental: None,
-                tie_next: false,
-                arpeggio: false,
-            },
-            PatternNote {
-                id: "l2".to_string(),
-                tick: 480,
-                duration: 480,
-                key: 72,
-                velocity: 96,
-                voice: 0,
-                accidental: None,
-                tie_next: false,
-                arpeggio: false,
-            },
+            pnote("l1", 0, 480, 69, 92, Some("treble")),
+            pnote("l2", 480, 480, 72, 96, Some("treble")),
+            pnote("l3", 960, 480, 76, 98, Some("treble")),
+            pnote("l4", 1440, 480, 74, 90, Some("treble")),
+            pnote("l5", 1920, 960, 72, 92, Some("treble")),
+            pnote("l6", 2880, 480, 69, 88, Some("treble")),
+            pnote("l7", 3360, 480, 72, 90, Some("treble")),
+            pnote("l8", 3840, 960, 76, 98, Some("treble")),
+            pnote("l9", 4800, 960, 79, 100, Some("treble")),
+            pnote("l10", 5760, 960, 74, 94, Some("treble")),
+            pnote("l11", 6720, 960, 71, 88, Some("treble")),
         ],
+    };
+    let mut drum_notes = Vec::new();
+    for beat in 0..4u32 {
+        let t = beat * 480;
+        // Kick on 1 & 3, Snare on 2 & 4, closed HH on every eighth
+        if beat % 2 == 0 {
+            drum_notes.push(pnote(&format!("dk_{beat}"), t, 120, 36, 112, None));
+        } else {
+            drum_notes.push(pnote(&format!("ds_{beat}"), t, 120, 38, 102, None));
+        }
+        drum_notes.push(pnote(&format!("dh_{beat}_a"), t, 120, 42, 78, None));
+        drum_notes.push(pnote(&format!("dh_{beat}_b"), t + 240, 120, 42, 64, None));
+    }
+    let drums = PatternDocument {
+        schema_version: PATTERN_SCHEMA_VERSION,
+        id: "pat_combat_drums".to_string(),
+        name: "Combat Beat".to_string(),
+        bars: 1,
+        clef: PatternClef::Percussion,
+        notes: drum_notes,
     };
     save_pattern(game_root, &doc.slug, &chords)?;
     save_pattern(game_root, &doc.slug, &lead)?;
+    save_pattern(game_root, &doc.slug, &drums)?;
     Ok(doc)
 }
 
@@ -577,6 +628,41 @@ pub fn load_pattern(
     read_json(&path)
 }
 
+pub fn delete_pattern(
+    game_root: &Path,
+    song_slug: &str,
+    pattern_id: &str,
+) -> Result<(), String> {
+    let sdir = song_dir(game_root, song_slug)?;
+    let pat_id = validate_slug(pattern_id)?;
+    let path = sdir.join(PATTERNS_DIR).join(format!("{pat_id}.json"));
+    if path.is_file() {
+        std::fs::remove_file(&path)
+            .map_err(|e| format!("Could not delete pattern '{pat_id}': {e}"))?;
+    }
+    Ok(())
+}
+
+/// Loads a song document together with every pattern JSON inside its `patterns/` folder.
+pub fn load_song_bundle(game_root: &Path, song_slug: &str) -> Result<SongBundle, String> {
+    let song = load_song(game_root, song_slug)?;
+    let pdir = song_dir(game_root, song_slug)?.join(PATTERNS_DIR);
+    let mut patterns = BTreeMap::new();
+    if pdir.is_dir() {
+        let rd = std::fs::read_dir(&pdir)
+            .map_err(|e| format!("Could not read patterns dir '{}': {e}", pdir.display()))?;
+        for entry in rd.flatten() {
+            let p = entry.path();
+            if p.extension().and_then(|e| e.to_str()) == Some("json") {
+                if let Ok(pat) = read_json::<PatternDocument>(&p) {
+                    patterns.insert(pat.id.clone(), pat);
+                }
+            }
+        }
+    }
+    Ok(SongBundle { song, patterns })
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -602,7 +688,10 @@ mod tests {
         assert!(dir.path().join(".sonatyr/sfx").is_dir());
 
         let pat = load_pattern(dir.path(), "main_theme", "pat_base_chords").unwrap();
-        assert_eq!(pat.notes.len(), 3);
+        assert_eq!(pat.notes.len(), 16);
+        let bundle = load_song_bundle(dir.path(), "main_theme").unwrap();
+        assert_eq!(bundle.patterns.len(), 3);
+        assert_eq!(bundle.song.tracks.len(), 3);
     }
 
     #[test]

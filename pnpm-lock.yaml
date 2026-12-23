@@ -181,6 +181,9 @@ importers:
       '@angular/platform-browser':
         specifier: ^22.3.0
         version: 22.3.4(@angular/common@22.3.4(@angular/core@22.3.4(@angular/compiler@22.3.4)(rxjs@7.8.2))(rxjs@7.8.2))(@angular/core@22.3.4(@angular/compiler@22.3.4)(rxjs@7.8.2))
+      '@fontsource/noto-music':
+        specifier: ^5.3.2
+        version: 5.3.2
       '@tauri-apps/api':
         specifier: ^2.10.0
         version: 2.13.0
@@ -621,6 +624,9 @@ packages:
     peerDependenciesMeta:
       '@noble/hashes':
         optional: true
+
+  '@fontsource/noto-music@5.3.2':
+    resolution: {integrity: sha512-XRYMcolUiYCS1Y0I31CHw6D9NWdmzokHcFpEus0SxYD5cweFHRpCvqt6fDyXBIQdEIJ9m38hFvmdMMm0IhCY5w==}
 
   '@harperfast/extended-iterable@1.0.7':
     resolution: {integrity: sha512-e2q9txmNwrRWx1Ftatl5HJrayT/EmMISTHVN2kYnNjvc3Yg8ckl+bW5Y5gKTUGTmL6lzVQ2z/jKwXB0E2ZYNnw==}
@@ -3008,6 +3014,8 @@ snapshots:
     optional: true
 
   '@exodus/bytes@1.16.0': {}
+
+  '@fontsource/noto-music@5.3.2': {}
 
   '@harperfast/extended-iterable@1.0.7':
     optional: true

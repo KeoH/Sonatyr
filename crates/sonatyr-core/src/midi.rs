@@ -33,6 +33,29 @@ fn event_priority(bytes: &[u8]) -> u8 {
     }
 }
 
+/// Builds a single preview note event sequence on the given channel (9 = GM percussion).
+/// Returns `(events, duration_us)`.
+pub fn note_preview_events_on_channel(
+    key: u8,
+    program: u8,
+    velocity: u8,
+    duration_ms: u64,
+    channel: u8,
+) -> (Vec<TimedMidiEvent>, u64) {
+    let ch = channel & 0x0F;
+    let key = key.min(127);
+    let program = program.min(127);
+    let vel = velocity.clamp(1, 127);
+    let dur_ms = duration_ms.max(80);
+    let mut events = Vec::with_capacity(3);
+    if ch != 9 {
+        events.push(TimedMidiEvent::new(0, vec![0xC0 | ch, program]));
+    }
+    events.push(TimedMidiEvent::new(0, vec![0x90 | ch, key, vel]));
+    events.push(TimedMidiEvent::new(dur_ms * 1000, vec![0x80 | ch, key, 0]));
+    (events, (dur_ms + 350) * 1000)
+}
+
 /// Builds a single preview note event sequence on channel 0. Returns `(events, duration_us)`.
 pub fn note_preview_events(
     key: u8,
@@ -40,16 +63,7 @@ pub fn note_preview_events(
     velocity: u8,
     duration_ms: u64,
 ) -> (Vec<TimedMidiEvent>, u64) {
-    let key = key.min(127);
-    let program = program.min(127);
-    let vel = velocity.clamp(1, 127);
-    let dur_ms = duration_ms.max(80);
-    let events = vec![
-        TimedMidiEvent::new(0, vec![0xC0, program]),
-        TimedMidiEvent::new(0, vec![0x90, key, vel]),
-        TimedMidiEvent::new(dur_ms * 1000, vec![0x80, key, 0]),
-    ];
-    (events, (dur_ms + 350) * 1000)
+    note_preview_events_on_channel(key, program, velocity, duration_ms, 0)
 }
 
 /// Builds a short ascending arpeggio + chord to audition a GM instrument program on channel 0.

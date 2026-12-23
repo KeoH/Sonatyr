@@ -12,7 +12,10 @@ import { GM_PROGRAMS, gmProgramName } from '../../core/gm';
 import { I18nService } from '../../core/i18n/i18n.service';
 import { ProjectStore } from '../../core/project.store';
 import { UiLayoutStore } from '../../core/ui-layout.store';
+import { ArrangeViewComponent } from '../arrange-view/arrange-view.component';
 import { IconComponent } from '../icon/icon.component';
+import { PianoRollViewComponent } from '../piano-roll-view/piano-roll-view.component';
+import { ScoreViewComponent } from '../score-view/score-view.component';
 
 interface PianoKey {
   midi: number;
@@ -71,7 +74,7 @@ const SHORTCUT_MAP: Readonly<Record<string, number>> = {
 @Component({
   selector: 'app-studio-viewport',
   standalone: true,
-  imports: [FormsModule, IconComponent],
+  imports: [FormsModule, IconComponent, ArrangeViewComponent, PianoRollViewComponent, ScoreViewComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <main class="viewport studio-scroll">
@@ -127,6 +130,13 @@ const SHORTCUT_MAP: Readonly<Record<string, number>> = {
         </span>
       </section>
 
+      @if (layout.activeMode() === 'stems') {
+        <app-arrange-view />
+      } @else if (layout.activeMode() === 'pianoroll') {
+        <app-piano-roll-view />
+      } @else if (layout.activeMode() === 'score') {
+        <app-score-view />
+      } @else {
       <div class="viewport-body">
         @if (layout.activeMode() === 'studio') {
           <!-- Active Song Structure & Stems -->
@@ -273,13 +283,14 @@ const SHORTCUT_MAP: Readonly<Record<string, number>> = {
                 })
               }}
             </p>
-            <button type="button" class="btn-action primary" (click)="layout.setMode('studio')">
-              <app-icon name="music" [size]="13" />
-              <span>{{ i18n.t('toolbar.studio') }}</span>
+            <button type="button" class="btn-action primary" (click)="layout.setMode('stems')">
+              <app-icon name="layers" [size]="13" />
+              <span>{{ i18n.t('toolbar.stems') }}</span>
             </button>
           </section>
         }
       </div>
+      }
     </main>
   `,
   styles: `
