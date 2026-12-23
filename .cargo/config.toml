@@ -1,0 +1,3 @@
+# Limits build parallelism so Rust builds do not exhaust RAM on this machine.
+[build]
+jobs = 4

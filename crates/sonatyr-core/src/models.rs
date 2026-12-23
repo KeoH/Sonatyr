@@ -1,0 +1,201 @@
+//! Shared DTOs and `.sonatyr/` project schemas (mirrored verbatim in `src/app/core/models.ts`).
+//! All fields use `snake_case` on both Rust and TypeScript sides.
+
+use std::collections::BTreeMap;
+
+use serde::{Deserialize, Serialize};
+
+pub const PROJECT_SCHEMA_VERSION: u32 = 1;
+pub const SONG_SCHEMA_VERSION: u32 = 1;
+pub const PATTERN_SCHEMA_VERSION: u32 = 1;
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, Default)]
+#[serde(rename_all = "lowercase")]
+pub enum ExportFormat {
+    #[default]
+    Wav,
+    Mp3,
+    Ogg,
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+pub struct ProjectConfig {
+    pub schema_version: u32,
+    pub name: String,
+    pub export_dir: String,
+    pub default_export_format: ExportFormat,
+    pub default_bpm: u32,
+    pub default_soundfont: Option<String>,
+    pub created_at: String,
+    pub updated_at: String,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct SongSummary {
+    pub id: String,
+    pub slug: String,
+    pub title: String,
+    pub bpm: u32,
+    pub time_sig_num: u8,
+    pub time_sig_den: u8,
+    pub track_count: usize,
+    pub stem_count: usize,
+    pub updated_at: String,
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+pub struct ProjectOverview {
+    pub root_path: String,
+    pub config: ProjectConfig,
+    pub songs: Vec<SongSummary>,
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+pub struct StemDef {
+    pub id: String,
+    pub name: String,
+    pub color: String,
+    pub default_volume: f32,
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+pub struct SceneDef {
+    pub id: String,
+    pub name: String,
+    pub stem_volumes: BTreeMap<String, f32>,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, Default)]
+#[serde(rename_all = "lowercase")]
+pub enum TrackEngine {
+    #[default]
+    Soundfont,
+    Chiptune,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct TrackDef {
+    pub id: String,
+    pub name: String,
+    pub stem_id: String,
+    pub engine: TrackEngine,
+    pub gm_program: u8,
+    pub is_percussion: bool,
+    pub volume: u8,
+    pub pan: i8,
+    pub muted: bool,
+    pub solo: bool,
+    pub pattern_ids: Vec<String>,
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+pub struct SongDocument {
+    pub schema_version: u32,
+    pub id: String,
+    pub slug: String,
+    pub title: String,
+    pub bpm: u32,
+    pub time_sig_num: u8,
+    pub time_sig_den: u8,
+    pub key_fifths: i8,
+    pub intro_bars: u32,
+    pub loop_start_bar: u32,
+    pub loop_end_bar: u32,
+    pub export_subpath: String,
+    pub stems: Vec<StemDef>,
+    pub scenes: Vec<SceneDef>,
+    pub tracks: Vec<TrackDef>,
+    pub updated_at: String,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, Default)]
+#[serde(rename_all = "lowercase")]
+pub enum PatternClef {
+    #[default]
+    Treble,
+    Bass,
+    Grand,
+    Percussion,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct PatternNote {
+    pub id: String,
+    pub tick: u32,
+    pub duration: u32,
+    pub key: u8,
+    pub velocity: u8,
+    pub voice: u8,
+    #[serde(default)]
+    pub accidental: Option<String>,
+    #[serde(default)]
+    pub tie_next: bool,
+    #[serde(default)]
+    pub arpeggio: bool,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct PatternDocument {
+    pub schema_version: u32,
+    pub id: String,
+    pub name: String,
+    pub bars: u32,
+    pub clef: PatternClef,
+    pub notes: Vec<PatternNote>,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct SoundfontCandidate {
+    pub path: String,
+    pub name: String,
+    pub size_bytes: u64,
+    pub is_builtin: bool,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct PlaybackProgress {
+    pub key: String,
+    pub position_ms: u64,
+    pub duration_ms: u64,
+    pub is_playing: bool,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct AudioStatus {
+    pub soundfont_path: String,
+    pub soundfont_name: String,
+    pub is_builtin: bool,
+    pub gm_programs: Vec<u8>,
+    pub sample_rate: u32,
+    pub has_audio_device: bool,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct RecentProject {
+    pub path: String,
+    pub name: String,
+    pub last_opened_at: String,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, Default)]
+pub struct MachineConfig {
+    pub recent_projects: Vec<RecentProject>,
+    pub soundfont_path: Option<String>,
+    pub language: Option<String>,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct AppInfo {
+    pub name: String,
+    pub version: String,
+    pub description: String,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct FolderCheckResult {
+    pub path: String,
+    pub exists: bool,
+    pub has_project: bool,
+    pub project_name: Option<String>,
+    pub suggested_name: String,
+}
