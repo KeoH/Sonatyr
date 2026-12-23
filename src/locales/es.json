@@ -67,6 +67,11 @@
     "comingSoonTitle": "Próximamente en {phase}",
     "comingSoonBody": "El editor de {module} se construirá directamente sobre el modelo unificado de patrones a 480 TPQ iniciado en la Fase 0."
   },
+  "score": {
+    "tie": "Ligadura",
+    "hint": "Clic en el pentagrama para colocar nota · Teclas 1–5 duración · . puntillo · ↑/↓ mover grado · Supr borrar",
+    "selectMelodic": "Selecciona un patrón melódico (Sol, Fa o Grand Staff) para editar la partitura."
+  },
   "editor": {
     "pattern": "Patrón",
     "newPattern": "Nuevo patrón",

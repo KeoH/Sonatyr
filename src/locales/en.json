@@ -67,6 +67,11 @@
     "comingSoonTitle": "Coming in {phase}",
     "comingSoonBody": "The {module} editor will build directly on the unified 480 TPQ pattern model initialized in Phase 0."
   },
+  "score": {
+    "tie": "Tie",
+    "hint": "Click staff to place note · Keys 1–5 durations · . dot · ↑/↓ step nudge · Del remove",
+    "selectMelodic": "Select a melodic pattern (Treble, Bass, or Grand Staff) to edit notation."
+  },
   "editor": {
     "pattern": "Pattern",
     "newPattern": "New Pattern",
