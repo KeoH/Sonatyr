@@ -5,6 +5,8 @@ import { open } from '@tauri-apps/plugin-dialog';
 import {
   AppInfo,
   AudioStatus,
+  ChiptunePatch,
+  ChiptunePreset,
   EncoderCapabilities,
   EVENT_PLAYBACK_PROGRESS,
   ExportSongRequest,
@@ -19,6 +21,7 @@ import {
   SongDocument,
   SongSummary,
   SoundfontCandidate,
+  TrackEngine,
 } from './models';
 
 export function isTauriRuntime(): boolean {
@@ -160,6 +163,14 @@ export class TauriApiService {
     return this.call<void>('update_song_mix', { song, sceneVolumes });
   }
 
+  listChiptunePresets(): Promise<ChiptunePreset[]> {
+    return this.call<ChiptunePreset[]>('list_chiptune_presets');
+  }
+
+  previewChiptuneNote(key: number, patch: ChiptunePatch, velocity = 100): Promise<void> {
+    return this.call<void>('preview_chiptune_note', { key, patch, velocity });
+  }
+
   playPattern(
     pattern: PatternDocument,
     bpm: number,
@@ -168,6 +179,8 @@ export class TauriApiService {
     gmProgram: number,
     isPercussion: boolean,
     loopEnabled = true,
+    engine?: TrackEngine,
+    chiptunePatch?: ChiptunePatch | null,
   ): Promise<void> {
     return this.call<void>('play_pattern', {
       pattern,
@@ -177,6 +190,8 @@ export class TauriApiService {
       gmProgram,
       isPercussion,
       loopEnabled,
+      engine: engine ?? null,
+      chiptunePatch: chiptunePatch ?? null,
     });
   }
 

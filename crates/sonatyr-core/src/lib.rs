@@ -1,7 +1,8 @@
-//! `sonatyr-core` — Tauri-independent audio synthesis, MIDI, SoundFont, WAV/OGG/MP3 export,
-//! adaptive song sequencing, and modular `.sonatyr/` JSON project storage for Sonatyr.
+//! `sonatyr-core` — Tauri-independent audio synthesis (SoundFont + Chiptune), MIDI,
+//! WAV/OGG/MP3 export, adaptive song sequencing, and modular `.sonatyr/` JSON project storage.
 
 pub mod audio_engine;
+pub mod chiptune;
 pub mod exporter;
 pub mod fs_util;
 pub mod midi;
@@ -13,12 +14,14 @@ pub mod soundfont;
 pub mod wav;
 
 pub use audio_engine::{
-    render_events_offline, render_events_to_wav, render_file_offline, AudioEngine, ProgressEmitter,
-    MAX_PLAYBACK_RATE, MIN_PLAYBACK_RATE,
+    render_events_offline, render_events_offline_with_engines, render_events_to_wav,
+    render_file_offline, AudioEngine, ProgressEmitter, MAX_PLAYBACK_RATE, MIN_PLAYBACK_RATE,
 };
+pub use chiptune::{chiptune_presets, ChiptuneSynth};
 pub use exporter::{
-    detect_encoder_capabilities, export_song_bundle, render_linear_pcm, render_loop_wrapped_pcm,
-    write_audio_file,
+    detect_encoder_capabilities, export_song_bundle, render_linear_pcm,
+    render_linear_pcm_with_engines, render_loop_wrapped_pcm,
+    render_loop_wrapped_pcm_with_engines, write_audio_file,
 };
 pub use midi::{
     instrument_preview_events, midi_duration_ms, note_preview_events,
@@ -33,7 +36,7 @@ pub use project::{
     SONGS_DIR,
 };
 pub use sequencer::{
-    assign_track_channels, bar_ticks, build_channel_mix, build_multitrack_midi,
-    build_pattern_events, build_song_events, song_loop_range_us, song_total_bars, ticks_to_us,
-    GM_PERCUSSION_CHANNEL,
+    assign_track_channels, bar_ticks, build_channel_engines, build_channel_mix,
+    build_multitrack_midi, build_pattern_events, build_song_events, song_loop_range_us,
+    song_total_bars, ticks_to_us, GM_PERCUSSION_CHANNEL,
 };

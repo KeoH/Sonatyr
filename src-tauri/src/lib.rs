@@ -74,6 +74,8 @@ pub fn run() {
             commands::play_song,
             commands::update_song_mix,
             commands::play_pattern,
+            commands::list_chiptune_presets,
+            commands::preview_chiptune_note,
             commands::pause_playback,
             commands::seek_playback,
             commands::get_encoder_capabilities,

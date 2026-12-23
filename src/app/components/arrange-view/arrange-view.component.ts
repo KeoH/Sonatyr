@@ -2,9 +2,16 @@ import { DecimalPipe } from '@angular/common';
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { AudioStore } from '../../core/audio.store';
+import {
+  CHIP_WAVEFORMS,
+  CHIPTUNE_PRESETS,
+  clonePatch,
+  DEFAULT_CHIPTUNE_PATCH,
+} from '../../core/chiptune-presets';
 import { GM_PROGRAMS } from '../../core/gm';
 import { I18nService } from '../../core/i18n/i18n.service';
-import { ClipDef, TrackDef } from '../../core/models';
+import { ChiptunePatch, ClipDef, TrackDef } from '../../core/models';
+import { TauriApiService } from '../../core/tauri-api.service';
 import {
   barTicks,
   KEY_SIGNATURES,
@@ -260,15 +267,30 @@ interface ClipDrag {
                     @if (trk.is_percussion) {
                       <span class="drum-tag mono">CH10</span>
                     } @else {
-                      <select
-                        class="mini-sel inst"
-                        [ngModel]="trk.gm_program"
-                        (ngModelChange)="songStore.updateTrack(trk.id, { gm_program: +$event })"
+                      <button
+                        type="button"
+                        class="eng-btn mono"
+                        [class.chip]="trk.engine === 'chiptune'"
+                        [title]="i18n.t('chip.toggleEngine')"
+                        (click)="$event.stopPropagation(); toggleTrackEngine(trk)"
                       >
-                        @for (g of gmOptions(); track g.program) {
-                          <option [ngValue]="g.program">{{ g.name }}</option>
-                        }
-                      </select>
+                        {{ trk.engine === 'chiptune' ? 'CHIP' : 'SF2' }}
+                      </button>
+                      @if (trk.engine === 'soundfont') {
+                        <select
+                          class="mini-sel inst"
+                          [ngModel]="trk.gm_program"
+                          (ngModelChange)="songStore.updateTrack(trk.id, { gm_program: +$event })"
+                        >
+                          @for (g of gmOptions(); track g.program) {
+                            <option [ngValue]="g.program">{{ g.name }}</option>
+                          }
+                        </select>
+                      } @else {
+                        <span class="chip-tag mono">
+                          {{ trk.chiptune_patch?.waveform ?? 'pulse25' }}
+                        </span>
+                      }
                     }
 
                     <input
@@ -341,6 +363,75 @@ interface ClipDrag {
             }
           </div>
         </div>
+
+        <!-- Inline Chiptune Patch Editor when selected track uses Chiptune -->
+        @if (songStore.selectedTrack(); as strk) {
+          @if (strk.engine === 'chiptune') {
+            @let patch = currentChipPatch(strk);
+            <section class="chip-strip">
+              <span class="chip-badge mono">CHIPTUNE</span>
+              <select
+                class="chip-sel"
+                [ngModel]="''"
+                (ngModelChange)="applyChipPreset(strk, $event)"
+              >
+                <option value="">{{ i18n.t('chip.presets') }}…</option>
+                @for (cp of chipPresets; track cp.id) {
+                  <option [value]="cp.id">{{ cp.name }}</option>
+                }
+              </select>
+
+              <select
+                class="chip-sel"
+                [ngModel]="patch.waveform"
+                (ngModelChange)="patchChip(strk, { waveform: $event })"
+              >
+                @for (wf of chipWaveforms; track wf.id) {
+                  <option [value]="wf.id">{{ wf.label }}</option>
+                }
+              </select>
+
+              <label class="inline-field">
+                <span>A</span>
+                <input type="range" min="1" max="300" [ngModel]="patch.attack_ms" (ngModelChange)="patchChip(strk, { attack_ms: +$event })" />
+              </label>
+              <label class="inline-field">
+                <span>D</span>
+                <input type="range" min="10" max="500" [ngModel]="patch.decay_ms" (ngModelChange)="patchChip(strk, { decay_ms: +$event })" />
+              </label>
+              <label class="inline-field">
+                <span>S</span>
+                <input type="range" min="0" max="1" step="0.05" [ngModel]="patch.sustain" (ngModelChange)="patchChip(strk, { sustain: +$event })" />
+              </label>
+              <label class="inline-field">
+                <span>R</span>
+                <input type="range" min="10" max="600" [ngModel]="patch.release_ms" (ngModelChange)="patchChip(strk, { release_ms: +$event })" />
+              </label>
+              <label class="inline-field">
+                <span>Crush</span>
+                <input type="number" class="narrow" min="0" max="12" [ngModel]="patch.bitcrush_bits" (ngModelChange)="patchChip(strk, { bitcrush_bits: +$event })" />
+              </label>
+              @if (patch.waveform === 'fm2_op') {
+                <label class="inline-field">
+                  <span>FM</span>
+                  <input type="range" min="0" max="8" step="0.2" [ngModel]="patch.fm_index" (ngModelChange)="patchChip(strk, { fm_index: +$event })" />
+                </label>
+              }
+              <button
+                type="button"
+                class="btn-sm"
+                [class.primary]="patch.arp_semitones.length > 0"
+                (click)="toggleChipArp(strk)"
+              >
+                Arp
+              </button>
+              <button type="button" class="btn-sm primary" (click)="testChipPatch(strk)">
+                <app-icon name="play" [size]="11" />
+                <span>{{ i18n.t('chip.test') }}</span>
+              </button>
+            </section>
+          }
+        }
 
         <!-- Selected Clip Inspector Strip -->
         @if (selectedClipInfo(); as info) {
@@ -752,6 +843,66 @@ interface ClipDrag {
       font-weight: 700;
     }
 
+    .eng-btn {
+      height: 21px;
+      padding: 0 5px;
+      border-radius: 3px;
+      border: 1px solid var(--border-strong);
+      background: var(--bg-surface);
+      color: var(--text-secondary);
+      font-size: 9.5px;
+      font-weight: 700;
+    }
+
+    .eng-btn.chip {
+      background: var(--accent-dim);
+      border-color: var(--accent-border);
+      color: var(--accent-hover);
+    }
+
+    .chip-tag {
+      flex: 1;
+      font-size: 10px;
+      color: var(--accent-hover);
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .chip-strip {
+      padding: 6px 14px;
+      background: #171528;
+      border-top: 1px solid var(--accent-border);
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+      flex-shrink: 0;
+    }
+
+    .chip-strip input[type='range'] {
+      width: 56px;
+    }
+
+    .chip-badge {
+      padding: 2px 6px;
+      border-radius: 3px;
+      background: var(--accent);
+      color: var(--accent-text);
+      font-size: 9.5px;
+      font-weight: 700;
+    }
+
+    .chip-sel {
+      height: 24px;
+      padding: 0 6px;
+      border-radius: var(--radius-sm);
+      border: 1px solid var(--border-strong);
+      background: var(--bg-input);
+      color: var(--text-primary);
+      font-size: 11px;
+    }
+
     .vol-mini {
       width: 52px;
     }
@@ -905,10 +1056,13 @@ export class ArrangeViewComponent {
   readonly songStore = inject(SongStore);
   readonly audio = inject(AudioStore);
   readonly layout = inject(UiLayoutStore);
+  private readonly api = inject(TauriApiService);
 
   readonly barPx = BAR_PX;
   readonly timeSigs = TIME_SIGNATURES;
   readonly keySigs = KEY_SIGNATURES;
+  readonly chipWaveforms = CHIP_WAVEFORMS;
+  readonly chipPresets = CHIPTUNE_PRESETS;
   private drag = signal<ClipDrag | null>(null);
 
   readonly displayBars = computed(() => Math.max(8, this.songStore.totalBars() + 2));
@@ -1026,5 +1180,44 @@ export class ArrangeViewComponent {
   promptAddScene(): void {
     const name = window.prompt(this.i18n.t('arrange.newScenePrompt'));
     if (name) this.songStore.addScene(name);
+  }
+
+  toggleTrackEngine(trk: TrackDef): void {
+    const next = trk.engine === 'chiptune' ? 'soundfont' : 'chiptune';
+    this.songStore.updateTrack(trk.id, {
+      engine: next,
+      chiptune_patch: next === 'chiptune' ? clonePatch(trk.chiptune_patch) : trk.chiptune_patch,
+    });
+  }
+
+  currentChipPatch(trk: TrackDef): ChiptunePatch {
+    return trk.chiptune_patch ?? DEFAULT_CHIPTUNE_PATCH;
+  }
+
+  patchChip(trk: TrackDef, patch: Partial<ChiptunePatch>): void {
+    const next = { ...clonePatch(trk.chiptune_patch), ...patch };
+    this.songStore.updateTrack(trk.id, { chiptune_patch: next }, false);
+  }
+
+  applyChipPreset(trk: TrackDef, presetId: string): void {
+    const found = CHIPTUNE_PRESETS.find((p) => p.id === presetId);
+    if (!found) return;
+    this.songStore.updateTrack(trk.id, { chiptune_patch: clonePatch(found.patch) }, false);
+    this.testChipPatch({ ...trk, chiptune_patch: clonePatch(found.patch) });
+  }
+
+  toggleChipArp(trk: TrackDef): void {
+    const cur = clonePatch(trk.chiptune_patch);
+    const nextArp = cur.arp_semitones.length > 0 ? [] : [0, 3, 7];
+    this.patchChip(trk, { arp_semitones: nextArp, arp_rate_hz: 30 });
+  }
+
+  testChipPatch(trk: TrackDef): void {
+    const patch = clonePatch(trk.chiptune_patch);
+    if (this.api.available) {
+      void this.api.previewChiptuneNote(60, patch, 102).catch(() => {});
+    } else {
+      void this.audio.previewNote(60, 96);
+    }
   }
 }

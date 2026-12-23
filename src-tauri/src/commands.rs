@@ -5,16 +5,19 @@ use std::path::{Path, PathBuf};
 use std::sync::{Arc, RwLock};
 
 use sonatyr_core::audio_engine::{render_events_to_wav, AudioEngine};
+use sonatyr_core::chiptune::chiptune_presets;
 use sonatyr_core::exporter::{detect_encoder_capabilities, export_song_bundle};
 use sonatyr_core::midi::{instrument_preview_events, note_preview_events_on_channel};
 use sonatyr_core::models::{
-    AppInfo, AudioStatus, EncoderCapabilities, ExportSongRequest, ExportSongResult,
-    FolderCheckResult, MachineConfig, PatternDocument, ProjectConfig, ProjectOverview, SongBundle,
-    SongDocument, SongSummary, SoundfontCandidate,
+    AppInfo, AudioStatus, ChannelEngine, ChiptunePatch, ChiptunePreset, EncoderCapabilities,
+    ExportSongRequest, ExportSongResult, FolderCheckResult, MachineConfig, PatternDocument,
+    ProjectConfig, ProjectOverview, SongBundle, SongDocument, SongSummary, SoundfontCandidate,
+    TrackEngine,
 };
 use sonatyr_core::project;
 use sonatyr_core::sequencer::{
-    build_channel_mix, build_pattern_events, build_song_events, song_loop_range_us,
+    build_channel_engines, build_channel_mix, build_pattern_events, build_song_events,
+    song_loop_range_us,
 };
 use sonatyr_core::soundfont;
 use tauri::State;
@@ -343,6 +346,29 @@ pub async fn delete_pattern_doc(
 }
 
 #[tauri::command]
+pub async fn list_chiptune_presets() -> Vec<ChiptunePreset> {
+    chiptune_presets()
+}
+
+#[tauri::command]
+pub async fn preview_chiptune_note(
+    state: State<'_, AppState>,
+    key: u8,
+    patch: ChiptunePatch,
+    velocity: Option<u8>,
+) -> Result<(), String> {
+    state
+        .engine
+        .set_channel_engines(&[(0, ChannelEngine::Chiptune(patch))]);
+    state.engine.set_channel_mix(&[(0, 108, false)]);
+    let (events, duration_us) =
+        note_preview_events_on_channel(key, 0, velocity.unwrap_or(100), 380, 0);
+    state
+        .engine
+        .play_sequence(&format!("chip:{key}"), events, duration_us, 0)
+}
+
+#[tauri::command]
 pub async fn play_song(
     state: State<'_, AppState>,
     bundle: SongBundle,
@@ -350,6 +376,8 @@ pub async fn play_song(
     start_ms: Option<u64>,
     loop_enabled: Option<bool>,
 ) -> Result<(), String> {
+    let engines = build_channel_engines(&bundle.song);
+    state.engine.set_channel_engines(&engines);
     let mix = build_channel_mix(&bundle.song, scene_volumes.as_ref());
     state.engine.set_channel_mix(&mix);
     let (events, duration_us) = build_song_events(&bundle.song, &bundle.patterns, None, None, false);
@@ -389,8 +417,16 @@ pub async fn play_pattern(
     gm_program: u8,
     is_percussion: bool,
     loop_enabled: Option<bool>,
+    engine: Option<TrackEngine>,
+    chiptune_patch: Option<ChiptunePatch>,
 ) -> Result<(), String> {
     let ch = if is_percussion { 9u8 } else { 0u8 };
+    let ch_engine = if matches!(engine, Some(TrackEngine::Chiptune)) {
+        ChannelEngine::Chiptune(chiptune_patch.unwrap_or_default())
+    } else {
+        ChannelEngine::Soundfont
+    };
+    state.engine.set_channel_engines(&[(ch, ch_engine)]);
     state.engine.set_channel_mix(&[(ch, 108, false)]);
     let (events, duration_us) = build_pattern_events(
         &pattern,

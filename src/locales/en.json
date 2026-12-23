@@ -67,6 +67,11 @@
     "comingSoonTitle": "Coming in {phase}",
     "comingSoonBody": "The {module} editor will build directly on the unified 480 TPQ pattern model initialized in Phase 0."
   },
+  "chip": {
+    "toggleEngine": "Toggle SoundFont / Chiptune engine",
+    "presets": "Presets",
+    "test": "Test"
+  },
   "score": {
     "tie": "Tie",
     "hint": "Click staff to place note · Keys 1–5 durations · . dot · ↑/↓ step nudge · Del remove",

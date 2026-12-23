@@ -6,6 +6,37 @@ export type ExportFormat = 'wav' | 'mp3' | 'ogg';
 export type ExportMode = 'full_mix' | 'adaptive_stems' | 'midi';
 export type TrackEngine = 'soundfont' | 'chiptune';
 export type PatternClef = 'treble' | 'bass' | 'grand' | 'percussion';
+export type ChipWaveform =
+  | 'pulse12'
+  | 'pulse25'
+  | 'pulse50'
+  | 'triangle'
+  | 'sawtooth'
+  | 'sine'
+  | 'noise'
+  | 'fm2_op';
+
+export interface ChiptunePatch {
+  waveform: ChipWaveform;
+  attack_ms: number;
+  decay_ms: number;
+  sustain: number;
+  release_ms: number;
+  vibrato_rate_hz: number;
+  vibrato_depth_cents: number;
+  arp_semitones: number[];
+  arp_rate_hz: number;
+  fm_ratio: number;
+  fm_index: number;
+  bitcrush_bits: number;
+  sample_hold: number;
+}
+
+export interface ChiptunePreset {
+  id: string;
+  name: string;
+  patch: ChiptunePatch;
+}
 
 export interface ProjectConfig {
   schema_version: number;
@@ -71,6 +102,7 @@ export interface TrackDef {
   solo: boolean;
   pattern_ids: string[];
   clips: ClipDef[];
+  chiptune_patch?: ChiptunePatch | null;
 }
 
 export interface SongDocument {

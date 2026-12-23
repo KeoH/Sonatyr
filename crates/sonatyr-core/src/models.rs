@@ -84,7 +84,73 @@ pub struct ClipDef {
     pub muted: bool,
 }
 
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, Default)]
+#[serde(rename_all = "snake_case")]
+pub enum ChipWaveform {
+    Pulse12,
+    #[default]
+    Pulse25,
+    Pulse50,
+    Triangle,
+    Sawtooth,
+    Sine,
+    Noise,
+    Fm2Op,
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+pub struct ChiptunePatch {
+    pub waveform: ChipWaveform,
+    pub attack_ms: f32,
+    pub decay_ms: f32,
+    pub sustain: f32,
+    pub release_ms: f32,
+    pub vibrato_rate_hz: f32,
+    pub vibrato_depth_cents: f32,
+    #[serde(default)]
+    pub arp_semitones: Vec<i8>,
+    pub arp_rate_hz: f32,
+    pub fm_ratio: f32,
+    pub fm_index: f32,
+    pub bitcrush_bits: u8,
+    pub sample_hold: u8,
+}
+
+impl Default for ChiptunePatch {
+    fn default() -> Self {
+        Self {
+            waveform: ChipWaveform::Pulse25,
+            attack_ms: 4.0,
+            decay_ms: 90.0,
+            sustain: 0.65,
+            release_ms: 110.0,
+            vibrato_rate_hz: 5.5,
+            vibrato_depth_cents: 10.0,
+            arp_semitones: Vec::new(),
+            arp_rate_hz: 30.0,
+            fm_ratio: 2.0,
+            fm_index: 1.8,
+            bitcrush_bits: 0,
+            sample_hold: 1,
+        }
+    }
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+pub struct ChiptunePreset {
+    pub id: String,
+    pub name: String,
+    pub patch: ChiptunePatch,
+}
+
+#[derive(Debug, Clone, PartialEq, Default)]
+pub enum ChannelEngine {
+    #[default]
+    Soundfont,
+    Chiptune(ChiptunePatch),
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct TrackDef {
     pub id: String,
     pub name: String,
@@ -99,6 +165,8 @@ pub struct TrackDef {
     pub pattern_ids: Vec<String>,
     #[serde(default)]
     pub clips: Vec<ClipDef>,
+    #[serde(default)]
+    pub chiptune_patch: Option<ChiptunePatch>,
 }
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]

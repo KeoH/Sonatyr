@@ -11,8 +11,9 @@ use std::time::{Duration, Instant};
 
 use rustysynth::{SoundFont, Synthesizer, SynthesizerSettings};
 
+use crate::chiptune::ChiptuneSynth;
 use crate::midi::{read_timed_events, TimedMidiEvent};
-use crate::models::PlaybackProgress;
+use crate::models::{ChannelEngine, PlaybackProgress};
 use crate::wav::WavWriter;
 
 pub type ProgressEmitter = Arc<dyn Fn(PlaybackProgress) + Send + Sync>;
@@ -55,8 +56,26 @@ const DEFAULT_MIX: [ChannelMix; 16] = [ChannelMix {
     muted: false,
 }; 16];
 
+struct OneShotPcm {
+    samples: Vec<f32>, // interleaved stereo
+    pos_frame: usize,
+    sample_rate: u32,
+}
+
+#[inline]
+fn soft_clip(x: f32) -> f32 {
+    if x.abs() <= 0.92 {
+        x
+    } else {
+        x.signum() * (0.92 + 0.08 * ((x.abs() - 0.92) / 0.08).tanh())
+    }
+}
+
 struct AudioState {
     synth: Option<Synthesizer>,
+    chiptune: ChiptuneSynth,
+    channel_engines: [ChannelEngine; 16],
+    oneshot: Option<OneShotPcm>,
     sound_font: Option<Arc<SoundFont>>,
     sound_font_path: PathBuf,
     sample_rate: u32,
@@ -111,6 +130,9 @@ impl AudioState {
         let synth = sound_font.as_ref().and_then(|sf| new_synth(sf, sample_rate));
         Self {
             synth,
+            chiptune: ChiptuneSynth::new(sample_rate),
+            channel_engines: std::array::from_fn(|_| ChannelEngine::Soundfont),
+            oneshot: None,
             sound_font,
             sound_font_path,
             sample_rate,
@@ -129,6 +151,7 @@ impl AudioState {
             return;
         }
         self.sample_rate = sample_rate;
+        self.chiptune.set_sample_rate(sample_rate);
         self.synth = self
             .sound_font
             .as_ref()
@@ -144,30 +167,42 @@ impl AudioState {
     }
 
     fn send(&mut self, bytes: &[u8]) {
-        let Some(synth) = self.synth.as_mut() else {
-            return;
-        };
         let Some(&status) = bytes.first() else {
             return;
         };
         if !(0x80..0xF0).contains(&status) {
             return;
         }
-        let d1 = bytes.get(1).copied().unwrap_or(0) as i32;
-        let d2 = bytes.get(2).copied().unwrap_or(0) as i32;
+        let d1 = bytes.get(1).copied().unwrap_or(0);
+        let d2 = bytes.get(2).copied().unwrap_or(0);
         let channel = status & 0x0F;
         if status & 0xF0 == 0x90 && d2 > 0 && self.mix[usize::from(channel)].muted {
             return;
         }
-        synth.process_midi_message(channel as i32, (status & 0xF0) as i32, d1, d2);
+        match self.channel_engines[usize::from(channel)] {
+            ChannelEngine::Chiptune(_) => {
+                self.chiptune.process_midi_message(channel, status & 0xF0, d1, d2);
+            }
+            ChannelEngine::Soundfont => {
+                if let Some(synth) = self.synth.as_mut() {
+                    synth.process_midi_message(
+                        channel as i32,
+                        (status & 0xF0) as i32,
+                        d1 as i32,
+                        d2 as i32,
+                    );
+                }
+            }
+        }
     }
 
+    /// Sends each channel's mix volume (CC7) to both SoundFont and Chiptune engines.
     fn apply_mix(&mut self) {
-        let Some(s) = self.synth.as_mut() else {
-            return;
-        };
         for (ch, m) in self.mix.iter().enumerate() {
-            s.process_midi_message(ch as i32, 0xB0, 7, i32::from(m.volume));
+            self.chiptune.process_midi_message(ch as u8, 0xB0, 7, m.volume);
+            if let Some(s) = self.synth.as_mut() {
+                s.process_midi_message(ch as i32, 0xB0, 7, i32::from(m.volume));
+            }
         }
     }
 
@@ -210,6 +245,7 @@ impl AudioState {
     }
 
     fn reset_synth(&mut self) {
+        self.chiptune.reset();
         if let Some(s) = self.synth.as_mut() {
             for ch in 0..16 {
                 s.process_midi_message(ch, 0xB0, 120, 0);
@@ -233,6 +269,7 @@ impl AudioState {
     }
 
     fn loop_back(&mut self, start_us: u64) {
+        self.chiptune.note_off_all(false);
         if let Some(s) = self.synth.as_mut() {
             for ch in 0..16 {
                 s.process_midi_message(ch, 0xB0, 64, 0);
@@ -290,10 +327,33 @@ impl AudioState {
                     right.fill(0.0);
                 }
             }
+            self.chiptune.render_add(left, right);
+            if let Some(os) = self.oneshot.as_mut() {
+                let ratio = os.sample_rate as f32 / sr;
+                let total_frames = os.samples.len() / 2;
+                let mut f_pos = os.pos_frame as f32;
+                for i in 0..n {
+                    let idx = f_pos as usize;
+                    if idx < total_frames {
+                        left[i] += os.samples[idx * 2];
+                        right[i] += os.samples[idx * 2 + 1];
+                        f_pos += ratio;
+                    } else {
+                        self.oneshot = None;
+                        break;
+                    }
+                }
+                if let Some(os) = self.oneshot.as_mut() {
+                    os.pos_frame = f_pos as usize;
+                    if os.pos_frame >= total_frames {
+                        self.oneshot = None;
+                    }
+                }
+            }
             for i in 0..n {
                 let o = (done + i) * 2;
-                out[o] = self.left[i].clamp(-1.0, 1.0);
-                out[o + 1] = self.right[i].clamp(-1.0, 1.0);
+                out[o] = soft_clip(self.left[i]);
+                out[o + 1] = soft_clip(self.right[i]);
             }
             if self.seq.is_playing && self.seq.key.is_some() {
                 self.seq.pos_us += n as f64 * 1_000_000.0 / sr as f64 * self.rate as f64;
@@ -515,17 +575,41 @@ impl AudioEngine {
         for &(ch, volume, muted) in mix.iter().filter(|(ch, _, _)| *ch < 16) {
             let slot = usize::from(ch);
             let was_muted = st.mix[slot].muted;
-            st.mix[slot] = ChannelMix {
-                volume: volume.min(127),
-                muted,
-            };
+            let vol = volume.min(127);
+            st.mix[slot] = ChannelMix { volume: vol, muted };
+            st.chiptune.process_midi_message(ch, 0xB0, 7, vol);
+            if muted && !was_muted {
+                st.chiptune.process_midi_message(ch, 0xB0, 120, 0);
+            }
             if let Some(s) = st.synth.as_mut() {
-                s.process_midi_message(i32::from(ch), 0xB0, 7, i32::from(volume.min(127)));
+                s.process_midi_message(i32::from(ch), 0xB0, 7, i32::from(vol));
                 if muted && !was_muted {
                     s.process_midi_message(i32::from(ch), 0xB0, 120, 0);
                 }
             }
         }
+    }
+
+    /// Configures whether each MIDI channel uses SoundFont or a Chiptune patch.
+    pub fn set_channel_engines(&self, engines: &[(u8, ChannelEngine)]) {
+        let mut st = lock(&self.state);
+        st.channel_engines = std::array::from_fn(|_| ChannelEngine::Soundfont);
+        for (ch, eng) in engines.iter().filter(|(ch, _)| *ch < 16) {
+            st.channel_engines[usize::from(*ch)] = eng.clone();
+            if let ChannelEngine::Chiptune(patch) = eng {
+                st.chiptune.set_channel_patch(*ch, patch.clone());
+            }
+        }
+    }
+
+    /// Plays a short interleaved stereo PCM buffer (used for procedural SFX auditioning).
+    pub fn play_pcm_oneshot(&self, samples: Vec<f32>, sample_rate: u32) {
+        let mut st = lock(&self.state);
+        st.oneshot = Some(OneShotPcm {
+            samples,
+            pos_frame: 0,
+            sample_rate: sample_rate.max(8_000),
+        });
     }
 
     pub fn pause(&self) -> Result<(), String> {
@@ -635,17 +719,24 @@ pub fn render_file_offline(
     render_events_offline(sound_font, events, duration_us, sample_rate, sink)
 }
 
-/// Renders in-memory MIDI events offline to an interleaved stereo sink.
-pub fn render_events_offline(
+/// Renders in-memory MIDI events offline using per-channel SoundFont/Chiptune engines.
+pub fn render_events_offline_with_engines(
     sound_font: Arc<SoundFont>,
     events: Vec<TimedMidiEvent>,
     duration_us: u64,
     sample_rate: u32,
+    engines: &[(u8, ChannelEngine)],
     mut sink: impl FnMut(&[f32]) -> Result<(), String>,
 ) -> Result<u64, String> {
     let mut st = AudioState::new(Some(sound_font), PathBuf::new(), sample_rate);
     if st.synth.is_none() {
         return Err("No valid SoundFont loaded for offline render".to_string());
+    }
+    for (ch, eng) in engines.iter().filter(|(ch, _)| *ch < 16) {
+        st.channel_engines[usize::from(*ch)] = eng.clone();
+        if let ChannelEngine::Chiptune(patch) = eng {
+            st.chiptune.set_channel_patch(*ch, patch.clone());
+        }
     }
     st.seq = Sequencer {
         key: Some("offline".into()),
@@ -670,6 +761,17 @@ pub fn render_events_offline(
         done += n;
     }
     Ok(frames + tail as u64)
+}
+
+/// Renders in-memory MIDI events offline to an interleaved stereo sink.
+pub fn render_events_offline(
+    sound_font: Arc<SoundFont>,
+    events: Vec<TimedMidiEvent>,
+    duration_us: u64,
+    sample_rate: u32,
+    sink: impl FnMut(&[f32]) -> Result<(), String>,
+) -> Result<u64, String> {
+    render_events_offline_with_engines(sound_font, events, duration_us, sample_rate, &[], sink)
 }
 
 /// Streams rendered stereo PCM directly to a 16-bit WAV file.

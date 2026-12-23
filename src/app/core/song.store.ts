@@ -684,6 +684,8 @@ export class SongStore {
         trk?.gm_program ?? 0,
         trk?.is_percussion ?? pat.clef === 'percussion',
         this.loopEnabled(),
+        trk?.engine,
+        trk?.chiptune_patch,
       );
     } catch (e) {
       this.error.set(e instanceof Error ? e.message : String(e));
