@@ -3271,6 +3271,18 @@ dependencies = [
 ]
 
 [[package]]
+name = "sonatyr-cli"
+version = "0.1.0"
+dependencies = [
+ "chrono",
+ "rustysynth",
+ "serde",
+ "serde_json",
+ "sonatyr-core",
+ "tempfile",
+]
+
+[[package]]
 name = "sonatyr-core"
 version = "0.1.0"
 dependencies = [
