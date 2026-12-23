@@ -30,6 +30,8 @@ import {
   placeScoreNote,
   ScoreHit,
   Spelling,
+  staffStep,
+  systemAtTick,
   xOfTick,
   yOfStep,
 } from '../../core/score/pattern-score';
@@ -189,6 +191,41 @@ const VALUE_LABELS: Record<NoteKind, string> = {
             </button>
           </div>
         </section>
+
+        @if (midi.recording()) {
+          <section class="rec-hud mono">
+            <div class="rec-hud-left">
+              <span class="rec-dot pulse"></span>
+              <strong>{{ i18n.t('midi.recordingInto', { pattern: midi.recordingTargetPatternName(), track: midi.recordingTargetTrackName() }) }}</strong>
+              <span class="hud-pill">{{ i18n.t('midi.barBeat', { bar: midi.recordingBar(), beat: midi.recordingBeat() }) }}</span>
+              <span class="hud-pill">{{ i18n.t('midi.capturedNotes', { n: midi.livePreviewNotes().length }) }}</span>
+              @for (kn of midi.activeKeyNames(); track kn) {
+                <span class="key-pill">{{ kn }}</span>
+              }
+            </div>
+            <div class="rec-hud-right">
+              <button
+                type="button"
+                class="btn-sm"
+                [class.metro-on]="midi.metronomeEnabled()"
+                (click)="midi.metronomeEnabled.update(v => !v)"
+              >
+                {{ i18n.t('midi.metronome') }}
+              </button>
+              <button type="button" class="btn-sm" (click)="midi.cancelRecording()">
+                {{ i18n.t('midi.cancelRec') }}
+              </button>
+              <button type="button" class="btn-sm rec-stop" (click)="midi.stopAndCommitToPattern(120)">
+                {{ i18n.t('midi.stopAndSave') }}
+              </button>
+            </div>
+          </section>
+        } @else if (midi.lastCommitSummary(); as summary) {
+          <div class="commit-toast mono">
+            <app-icon name="check" [size]="12" />
+            <span>{{ summary }}</span>
+          </div>
+        }
 
         @if (pat && pat.clef !== 'percussion') {
           <div class="staff-scroll studio-scroll">
@@ -388,6 +425,37 @@ const VALUE_LABELS: Record<NoteKind, string> = {
                 </g>
               }
 
+              <!-- Live MIDI recording cursor & ghost notes -->
+              @if (midi.recording()) {
+                @let recSys = recCursorSystem(layout);
+                @let recX = barX(recSys, midi.recordingTick());
+                <line
+                  [attr.x1]="recX"
+                  [attr.y1]="barTop(recSys) - 10"
+                  [attr.x2]="recX"
+                  [attr.y2]="barBottom(recSys) + 10"
+                  stroke="#ef4444"
+                  stroke-width="2"
+                  pointer-events="none"
+                />
+                @for (ln of midi.livePreviewNotes(); track ln.tempId) {
+                  @let lSys = recNoteSystem(layout, ln.startTick);
+                  @let lStaff = pat.clef === 'bass' ? 'bass' : pat.clef === 'treble' ? 'treble' : (ln.key >= 60 ? 'treble' : 'bass');
+                  @let lX = barX(lSys, ln.startTick) + 18;
+                  @let lY = recNoteY(lSys, lStaff, ln.key);
+                  <ellipse
+                    [attr.cx]="lX"
+                    [attr.cy]="lY"
+                    rx="6.2"
+                    ry="4.5"
+                    [attr.transform]="'rotate(-18 ' + lX + ' ' + lY + ')'"
+                    fill="#ef4444"
+                    opacity="0.88"
+                    pointer-events="none"
+                  />
+                }
+              }
+
               <!-- Ghost hover preview -->
               @if (hoverHit(); as h) {
                 @let gx = ghostX(h);
@@ -585,6 +653,75 @@ const VALUE_LABELS: Record<NoteKind, string> = {
       50% { opacity: 0.3; }
     }
 
+    .rec-hud {
+      padding: 6px 14px;
+      background: rgba(127, 29, 29, 0.28);
+      border-bottom: 1px solid rgba(239, 68, 68, 0.5);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
+      font-size: 11px;
+      color: #fee2e2;
+      flex-shrink: 0;
+    }
+
+    .rec-hud-left,
+    .rec-hud-right {
+      display: flex;
+      align-items: center;
+      gap: 7px;
+      flex-wrap: wrap;
+    }
+
+    .rec-dot.pulse {
+      box-shadow: 0 0 8px rgba(239, 68, 68, 0.9);
+      animation: rec-pulse 0.85s ease-in-out infinite;
+    }
+
+    .hud-pill {
+      padding: 1px 7px;
+      border-radius: 999px;
+      background: rgba(15, 23, 42, 0.55);
+      border: 1px solid rgba(248, 113, 113, 0.35);
+      font-size: 10.5px;
+    }
+
+    .key-pill {
+      padding: 1px 6px;
+      border-radius: 4px;
+      background: var(--cyan-dim);
+      border: 1px solid var(--cyan-border);
+      color: var(--cyan);
+      font-weight: 700;
+    }
+
+    .btn-sm.metro-on {
+      border-color: var(--cyan-border);
+      background: var(--cyan-dim);
+      color: var(--cyan);
+    }
+
+    .btn-sm.rec-stop {
+      background: #dc2626;
+      border-color: #ef4444;
+      color: #fff;
+      font-weight: 600;
+    }
+
+    .commit-toast {
+      padding: 4px 14px;
+      background: var(--emerald-dim);
+      border-bottom: 1px solid var(--emerald-border);
+      color: var(--emerald);
+      font-size: 11px;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-shrink: 0;
+    }
+
     .empty-msg {
       margin: 48px auto;
       color: var(--text-muted);
@@ -685,6 +822,18 @@ export class ScoreViewComponent {
   ghostLabel(h: ScoreHit): string {
     const fifths = this.songStore.song()?.key_fifths ?? 0;
     return midiNoteName(pitchAt(h.staff, h.step, this.spelling(), fifths).key);
+  }
+
+  recCursorSystem(layout: any): any {
+    return systemAtTick(layout, this.midi.recordingTick());
+  }
+
+  recNoteSystem(layout: any, tick: number): any {
+    return systemAtTick(layout, tick);
+  }
+
+  recNoteY(sys: any, staff: 'treble' | 'bass', key: number): number {
+    return yOfStep(sys, staff, staffStep(staff, key, null));
   }
 
   setClef(clef: PatternClef): void {

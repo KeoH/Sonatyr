@@ -707,3 +707,48 @@ pub async fn stop_midi_recording_to_pattern(
         .midi_input
         .stop_recording_quantized(bpm, grid_ticks, total_ticks)
 }
+
+#[tauri::command]
+pub async fn cancel_midi_recording(state: State<'_, AppState>) -> Result<MidiInputStatus, String> {
+    Ok(state.midi_input.cancel_recording())
+}
+
+#[tauri::command]
+pub async fn play_metronome_click(state: State<'_, AppState>, accent: bool) -> Result<(), String> {
+    let sr = state.engine.sample_rate().max(8_000);
+    let len_frames = ((sr as f32) * 0.024).round() as usize;
+    let freq = if accent { 1320.0f32 } else { 880.0f32 };
+    let gain = if accent { 0.42f32 } else { 0.28f32 };
+    let mut pcm = Vec::with_capacity(len_frames * 2);
+    for i in 0..len_frames {
+        let t = (i as f32) / (sr as f32);
+        let env = (-t * 160.0).exp() * (i as f32 / 12.0).min(1.0);
+        let s = (std::f32::consts::TAU * freq * t).sin() * env * gain;
+        pcm.push(s);
+        pcm.push(s);
+    }
+    state.engine.play_pcm_oneshot(pcm, sr);
+    Ok(())
+}
+
+#[tauri::command]
+pub async fn configure_midi_monitor_track(
+    state: State<'_, AppState>,
+    program: u8,
+    is_percussion: bool,
+    engine: TrackEngine,
+    chiptune_patch: Option<ChiptunePatch>,
+) -> Result<(), String> {
+    let ch = if is_percussion { 9u8 } else { 0u8 };
+    let ch_engine = if matches!(engine, TrackEngine::Chiptune) {
+        ChannelEngine::Chiptune(chiptune_patch.unwrap_or_default())
+    } else {
+        ChannelEngine::Soundfont
+    };
+    state.engine.set_channel_engines(&[(ch, ch_engine)]);
+    state.engine.set_channel_mix(&[(ch, 108, false)]);
+    if !is_percussion && !matches!(engine, TrackEngine::Chiptune) {
+        state.engine.send_live_midi(&[0xC0 | ch, program.min(127)]);
+    }
+    Ok(())
+}

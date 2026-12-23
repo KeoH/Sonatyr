@@ -324,6 +324,28 @@ export class TauriApiService {
     });
   }
 
+  cancelMidiRecording(): Promise<MidiInputStatus> {
+    return this.call<MidiInputStatus>('cancel_midi_recording');
+  }
+
+  playMetronomeClick(accent: boolean): Promise<void> {
+    return this.call<void>('play_metronome_click', { accent });
+  }
+
+  configureMidiMonitorTrack(
+    program: number,
+    isPercussion: boolean,
+    engine: TrackEngine,
+    chiptunePatch: ChiptunePatch | null,
+  ): Promise<void> {
+    return this.call<void>('configure_midi_monitor_track', {
+      program,
+      isPercussion,
+      engine,
+      chiptunePatch,
+    });
+  }
+
   async pickFolder(title: string): Promise<string | null> {
     if (!this.available) {
       return null;
