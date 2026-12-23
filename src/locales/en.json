@@ -83,6 +83,20 @@
     "presets": "Presets",
     "test": "Test"
   },
+  "midi": {
+    "title": "USB-MIDI Input",
+    "port": "Input Port",
+    "refresh": "Refresh MIDI ports",
+    "connect": "Connect",
+    "disconnect": "Disconnect",
+    "monitor": "Monitor",
+    "connected": "Connected · waiting for notes",
+    "disconnected": "Disconnected",
+    "recording": "Recording MIDI take…",
+    "rec": "Rec MIDI",
+    "stopRec": "Stop Rec",
+    "recordedNotes": "Added {n} quantized notes to pattern"
+  },
   "score": {
     "tie": "Tie",
     "hint": "Click staff to place note · Keys 1–5 durations · . dot · ↑/↓ step nudge · Del remove",

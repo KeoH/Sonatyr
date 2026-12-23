@@ -8,12 +8,13 @@ use sonatyr_core::audio_engine::{render_events_to_wav, AudioEngine};
 use sonatyr_core::chiptune::chiptune_presets;
 use sonatyr_core::exporter::{detect_encoder_capabilities, export_song_bundle};
 use sonatyr_core::midi::{instrument_preview_events, note_preview_events_on_channel};
+use sonatyr_core::midi_input::{self, MidiInputEngine};
 use sonatyr_core::models::{
     AppInfo, AudioStatus, ChannelEngine, ChiptunePatch, ChiptunePreset, EncoderCapabilities,
     ExportSfxRequest, ExportSfxResult, ExportSongRequest, ExportSongResult, FolderCheckResult,
-    MachineConfig, PatternDocument, ProjectConfig, ProjectOverview, SfxCategory, SfxDocument,
-    SfxPreviewResult, SfxSummary, SongBundle, SongDocument, SongSummary, SoundfontCandidate,
-    TrackEngine,
+    MachineConfig, MidiInputStatus, MidiPortInfo, PatternDocument, PatternNote, ProjectConfig,
+    ProjectOverview, SfxCategory, SfxDocument, SfxPreviewResult, SfxSummary, SongBundle,
+    SongDocument, SongSummary, SoundfontCandidate, TrackEngine,
 };
 use sonatyr_core::project;
 use sonatyr_core::sequencer::{
@@ -29,6 +30,7 @@ use crate::config::{self, AppDirs};
 pub struct AppState {
     pub dirs: AppDirs,
     pub engine: Arc<AudioEngine>,
+    pub midi_input: Arc<MidiInputEngine>,
     pub machine_config: RwLock<MachineConfig>,
     pub active_project_root: RwLock<Option<PathBuf>>,
 }
@@ -562,4 +564,60 @@ pub async fn export_sfx_doc(
     })
     .await
     .map_err(|e| format!("SFX export failed: {e}"))?
+}
+
+// ---------------------------------------------------------------------------
+// USB-MIDI Input & Quantized Recording commands (Phase 2C)
+// ---------------------------------------------------------------------------
+
+#[tauri::command]
+pub async fn list_midi_ports() -> Result<Vec<MidiPortInfo>, String> {
+    Ok(midi_input::list_ports())
+}
+
+#[tauri::command]
+pub async fn get_midi_input_status(state: State<'_, AppState>) -> Result<MidiInputStatus, String> {
+    Ok(state.midi_input.status())
+}
+
+#[tauri::command]
+pub async fn connect_midi_port(
+    state: State<'_, AppState>,
+    port_id: String,
+) -> Result<MidiInputStatus, String> {
+    let status = state.midi_input.connect(&port_id)?;
+    state.engine.set_live_synth(status.monitoring);
+    Ok(status)
+}
+
+#[tauri::command]
+pub async fn disconnect_midi_port(state: State<'_, AppState>) -> Result<MidiInputStatus, String> {
+    state.engine.set_live_synth(false);
+    Ok(state.midi_input.disconnect())
+}
+
+#[tauri::command]
+pub async fn set_midi_monitoring(
+    state: State<'_, AppState>,
+    enabled: bool,
+) -> Result<MidiInputStatus, String> {
+    state.engine.set_live_synth(enabled);
+    Ok(state.midi_input.set_monitoring(enabled))
+}
+
+#[tauri::command]
+pub async fn start_midi_recording(state: State<'_, AppState>) -> Result<MidiInputStatus, String> {
+    state.midi_input.start_recording()
+}
+
+#[tauri::command]
+pub async fn stop_midi_recording_to_pattern(
+    state: State<'_, AppState>,
+    bpm: u32,
+    grid_ticks: u32,
+    total_ticks: u32,
+) -> Result<Vec<PatternNote>, String> {
+    state
+        .midi_input
+        .stop_recording_quantized(bpm, grid_ticks, total_ticks)
 }

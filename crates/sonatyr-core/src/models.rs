@@ -483,3 +483,28 @@ pub struct DivyrSoundbank {
     pub cooldown_ms: u32,
     pub max_voices: u8,
 }
+
+// ---------------------------------------------------------------------------
+// USB-MIDI Input & Live Recording (Phase 2C)
+// ---------------------------------------------------------------------------
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct MidiPortInfo {
+    pub id: String,
+    pub name: String,
+    pub is_virtual: bool,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct MidiLiveNoteEvent {
+    pub key: u8,
+    pub velocity: u8,
+    pub is_note_on: bool,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, Default)]
+pub struct MidiInputStatus {
+    pub connected_port: Option<String>,
+    pub monitoring: bool,
+    pub recording: bool,
+}

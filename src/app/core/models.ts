@@ -328,4 +328,23 @@ export interface ExportSfxResult {
   soundbank_path: string | null;
 }
 
+export interface MidiPortInfo {
+  id: string;
+  name: string;
+  is_virtual: boolean;
+}
+
+export interface MidiLiveNoteEvent {
+  key: number;
+  velocity: number;
+  is_note_on: boolean;
+}
+
+export interface MidiInputStatus {
+  connected_port: string | null;
+  monitoring: boolean;
+  recording: boolean;
+}
+
 export const EVENT_PLAYBACK_PROGRESS = 'playback-progress';
+export const EVENT_MIDI_LIVE_NOTE = 'midi-live-note';

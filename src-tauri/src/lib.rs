@@ -6,11 +6,13 @@ use std::sync::{Arc, RwLock};
 use commands::AppState;
 use config::AppDirs;
 use sonatyr_core::audio_engine::AudioEngine;
+use sonatyr_core::midi_input::MidiInputEngine;
 use sonatyr_core::sf2_builder;
 use sonatyr_core::soundfont;
 use tauri::{Emitter, Manager};
 
 pub const EVENT_PLAYBACK_PROGRESS: &str = "playback-progress";
+pub const EVENT_MIDI_LIVE_NOTE: &str = "midi-live-note";
 
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
@@ -37,10 +39,21 @@ pub fn run() {
                 let _ = app_handle.emit(EVENT_PLAYBACK_PROGRESS, progress);
             });
             let engine = Arc::new(AudioEngine::new(&preferred_sf2, emitter));
+            engine.set_live_synth(true);
+
+            let engine_midi = Arc::clone(&engine);
+            let app_handle_midi = app.handle().clone();
+            let midi_input = Arc::new(MidiInputEngine::new(Arc::new(move |raw, note_ev| {
+                engine_midi.send_live_midi(raw);
+                if let Some(ev) = note_ev {
+                    let _ = app_handle_midi.emit(EVENT_MIDI_LIVE_NOTE, ev);
+                }
+            })));
 
             app.manage(AppState {
                 dirs,
                 engine,
+                midi_input,
                 machine_config: RwLock::new(machine_config),
                 active_project_root: RwLock::new(None),
             });
@@ -88,6 +101,13 @@ pub fn run() {
             commands::preview_sfx,
             commands::mutate_sfx_doc,
             commands::export_sfx_doc,
+            commands::list_midi_ports,
+            commands::get_midi_input_status,
+            commands::connect_midi_port,
+            commands::disconnect_midi_port,
+            commands::set_midi_monitoring,
+            commands::start_midi_recording,
+            commands::stop_midi_recording_to_pattern,
         ])
         .run(tauri::generate_context!())
         .expect("error while running Sonatyr");

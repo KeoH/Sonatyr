@@ -83,6 +83,20 @@
     "presets": "Presets",
     "test": "Probar"
   },
+  "midi": {
+    "title": "Entrada USB-MIDI",
+    "port": "Puerto de entrada",
+    "refresh": "Refrescar puertos MIDI",
+    "connect": "Conectar",
+    "disconnect": "Desconectar",
+    "monitor": "Monitor",
+    "connected": "Conectado · esperando notas",
+    "disconnected": "Desconectado",
+    "recording": "Grabando toma MIDI…",
+    "rec": "Grabar MIDI",
+    "stopRec": "Detener grab.",
+    "recordedNotes": "Se añadieron {n} notas cuantizadas al patrón"
+  },
   "score": {
     "tie": "Ligadura",
     "hint": "Clic en el pentagrama para colocar nota · Teclas 1–5 duración · . puntillo · ↑/↓ mover grado · Supr borrar",

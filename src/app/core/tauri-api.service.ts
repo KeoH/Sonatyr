@@ -8,6 +8,7 @@ import {
   ChiptunePatch,
   ChiptunePreset,
   EncoderCapabilities,
+  EVENT_MIDI_LIVE_NOTE,
   EVENT_PLAYBACK_PROGRESS,
   ExportSfxRequest,
   ExportSfxResult,
@@ -15,7 +16,11 @@ import {
   ExportSongResult,
   FolderCheckResult,
   MachineConfig,
+  MidiInputStatus,
+  MidiLiveNoteEvent,
+  MidiPortInfo,
   PatternDocument,
+  PatternNote,
   PlaybackProgress,
   ProjectConfig,
   ProjectOverview,
@@ -249,6 +254,42 @@ export class TauriApiService {
     return this.call<ExportSfxResult>('export_sfx_doc', { request });
   }
 
+  listMidiPorts(): Promise<MidiPortInfo[]> {
+    return this.call<MidiPortInfo[]>('list_midi_ports');
+  }
+
+  getMidiInputStatus(): Promise<MidiInputStatus> {
+    return this.call<MidiInputStatus>('get_midi_input_status');
+  }
+
+  connectMidiPort(portId: string): Promise<MidiInputStatus> {
+    return this.call<MidiInputStatus>('connect_midi_port', { portId });
+  }
+
+  disconnectMidiPort(): Promise<MidiInputStatus> {
+    return this.call<MidiInputStatus>('disconnect_midi_port');
+  }
+
+  setMidiMonitoring(enabled: boolean): Promise<MidiInputStatus> {
+    return this.call<MidiInputStatus>('set_midi_monitoring', { enabled });
+  }
+
+  startMidiRecording(): Promise<MidiInputStatus> {
+    return this.call<MidiInputStatus>('start_midi_recording');
+  }
+
+  stopMidiRecordingToPattern(
+    bpm: number,
+    gridTicks: number,
+    totalTicks: number,
+  ): Promise<PatternNote[]> {
+    return this.call<PatternNote[]>('stop_midi_recording_to_pattern', {
+      bpm,
+      gridTicks,
+      totalTicks,
+    });
+  }
+
   async pickFolder(title: string): Promise<string | null> {
     if (!this.available) {
       return null;
@@ -275,5 +316,12 @@ export class TauriApiService {
       return null;
     }
     return listen<PlaybackProgress>(EVENT_PLAYBACK_PROGRESS, (event) => handler(event.payload));
+  }
+
+  async onMidiLiveNote(handler: (ev: MidiLiveNoteEvent) => void): Promise<UnlistenFn | null> {
+    if (!this.available) {
+      return null;
+    }
+    return listen<MidiLiveNoteEvent>(EVENT_MIDI_LIVE_NOTE, (event) => handler(event.payload));
   }
 }
