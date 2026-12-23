@@ -1,6 +1,6 @@
 [package]
 name = "sonatyr"
-version = "0.1.0"
+version = "0.2.0"
 edition = "2021"
 description = "Sonatyr - Local-first adaptive game music studio for KeoH Game Suite"
 authors = ["KeoH"]
