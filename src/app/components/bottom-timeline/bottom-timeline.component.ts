@@ -85,7 +85,14 @@ import { IconComponent } from '../icon/icon.component';
     </footer>
   `,
   styles: `
+    :host {
+      display: flex;
+      flex-shrink: 0;
+      width: 100%;
+    }
+
     .timeline-shell {
+      width: 100%;
       height: var(--timeline-height, 140px);
       flex-shrink: 0;
       background: var(--bg-panel);

@@ -44,6 +44,11 @@ const TOOLS: readonly ToolItem[] = [
     </aside>
   `,
   styles: `
+    :host {
+      display: flex;
+      flex-shrink: 0;
+    }
+
     .tool-rail {
       width: 46px;
       flex-shrink: 0;

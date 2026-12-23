@@ -57,6 +57,12 @@ pub fn run() {
                 machine_config: RwLock::new(machine_config),
                 active_project_root: RwLock::new(None),
             });
+
+            if let Some(win) = app.get_webview_window("main") {
+                if let Some(icon) = app.default_window_icon().cloned() {
+                    let _ = win.set_icon(icon);
+                }
+            }
             Ok(())
         })
         .invoke_handler(tauri::generate_handler![

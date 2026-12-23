@@ -129,6 +129,14 @@ import { IconComponent } from '../icon/icon.component';
     </main>
   `,
   styles: `
+    :host {
+      flex: 1;
+      min-width: 0;
+      min-height: 0;
+      display: flex;
+      flex-direction: column;
+    }
+
     .welcome-host {
       flex: 1;
       min-height: 0;

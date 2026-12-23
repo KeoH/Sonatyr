@@ -50,7 +50,6 @@
     "create": "Create",
     "deleteSong": "Delete song",
     "demoBadge": "Web Demo Mode",
-    "nativeBadge": "Native Rust Audio",
     "padTitle": "Interactive Audio Engine Pad",
     "padSubtitle": "Click keys or press A W S E D F T G Y H U J K on your keyboard to audition the active SoundFont in real time.",
     "instrument": "GM Instrument",

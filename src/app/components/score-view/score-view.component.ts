@@ -416,6 +416,14 @@ const VALUE_LABELS: Record<NoteKind, string> = {
     }
   `,
   styles: `
+    :host {
+      flex: 1;
+      min-width: 0;
+      min-height: 0;
+      display: flex;
+      flex-direction: column;
+    }
+
     .score-root {
       flex: 1;
       min-height: 0;

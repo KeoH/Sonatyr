@@ -212,6 +212,11 @@ import { IconComponent } from '../icon/icon.component';
     </aside>
   `,
   styles: `
+    :host {
+      display: flex;
+      flex-shrink: 0;
+    }
+
     .right-dock {
       width: var(--right-dock-width, 304px);
       flex-shrink: 0;

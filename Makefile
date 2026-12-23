@@ -3,13 +3,16 @@
 PNPM ?= pnpm
 CARGO ?= cargo
 
-.PHONY: help install dev web build build-tauri build-cli mcp bundle check test test-web test-rust test-bridge fmt clean
+.PHONY: help install install-desktop dev web build build-tauri build-cli mcp bundle check test test-web test-rust test-bridge fmt clean
 
 help: ## Show available commands
 	@awk 'BEGIN {FS = ":.*##"; printf "\n\033[1mSonatyr — KeoH Game Suite\033[0m\n\n"} /^[a-zA-Z0-9_-]+:.*?##/ { printf "  \033[36m%-16s\033[0m %s\n", $$1, $$2 } END { printf "\n" }' $(MAKEFILE_LIST)
 
 install: ## Install JS/TS dependencies with pnpm
 	$(PNPM) install
+
+install-desktop: ## Install Linux .desktop entry and hicolor icons for Wayland/GNOME
+	./scripts/install-desktop.sh
 
 dev: ## Launch Sonatyr desktop app (Tauri + Angular on :1450)
 	$(PNPM) run tauri:dev
