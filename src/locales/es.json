@@ -13,7 +13,7 @@
     "openDemo": "Abrir estudio demo",
     "closeProject": "Cerrar proyecto",
     "welcome": "Pantalla de inicio",
-    "exportTestWav": "Exportar WAV de prueba",
+    "exportTestWav": "Exportar canción…",
     "toggleRightDock": "Mostrar/ocultar inspector",
     "toggleTimeline": "Mostrar/ocultar barra de transporte",
     "previewArpeggio": "Probar arpegio del instrumento",
@@ -37,10 +37,10 @@
     "initialize": "Inicializar proyecto"
   },
   "toolbar": {
+    "stems": "Arreglo y Stems",
+    "pianoroll": "Piano Roll y Batería",
+    "score": "Partitura",
     "studio": "Pad de Audio",
-    "stems": "Arreglo y Stems (Fase 1)",
-    "pianoroll": "Piano Roll (Fase 1)",
-    "score": "Partitura (Fase 1)",
     "sfx": "Estudio SFX (Fase 2)"
   },
   "studio": {
@@ -67,6 +67,42 @@
     "comingSoonTitle": "Próximamente en {phase}",
     "comingSoonBody": "El editor de {module} se construirá directamente sobre el modelo unificado de patrones a 480 TPQ iniciado en la Fase 0."
   },
+  "arrange": {
+    "meter": "Compás",
+    "key": "Tonalidad",
+    "undo": "Deshacer",
+    "redo": "Rehacer",
+    "addTrack": "Pista",
+    "addDrums": "Batería",
+    "export": "Exportar…",
+    "scenes": "Escenas",
+    "tracks": "Pistas",
+    "addStem": "Añadir stem",
+    "newStemPrompt": "Nombre del nuevo stem (ej. tension, boss):",
+    "newScenePrompt": "Nombre de la nueva escena (ej. sigilo, victoria):",
+    "bar": "Compás",
+    "repeats": "Repeticiones",
+    "transpose": "Transponer",
+    "editNotes": "Editar patrón",
+    "duplicate": "Duplicar",
+    "mute": "Silenciar",
+    "unmute": "Activar"
+  },
+  "export": {
+    "title": "Exportar Canción",
+    "mode": "Modo de exportación",
+    "modeStems": "Stems adaptativos + manifest.json (Divyr)",
+    "modeFull": "Mezcla completa (archivo único)",
+    "modeMidi": "MIDI multipista (.mid Formato 1)",
+    "format": "Formato de audio",
+    "seamlessLoop": "Loop sin costuras (envuelve la cola de reverb al inicio del loop)",
+    "includeIntro": "Incluir compases de intro antes del loop",
+    "writeManifest": "Generar manifest.json para Divyr junto a los stems",
+    "subpath": "Subcarpeta dentro del directorio de exportación",
+    "run": "Exportar",
+    "exporting": "Renderizando…",
+    "done": "Exportación completada"
+  },
   "dock": {
     "title": "Inspector",
     "soundfontSection": "SoundFont y Síntesis",
@@ -88,12 +124,15 @@
   },
   "timeline": {
     "transport": "Transporte",
-    "playPreview": "Probar",
+    "playSong": "Reproducir",
+    "pause": "Pausa",
     "stop": "Detener",
+    "loop": "Loop",
     "bpm": "BPM",
     "meter": "Compás",
     "ready": "Listo",
-    "playing": "Reproduciendo"
+    "playing": "Reproduciendo",
+    "saving": "Guardando…"
   },
   "about": {
     "title": "Acerca de Sonatyr",

@@ -3,6 +3,7 @@
  */
 
 export type ExportFormat = 'wav' | 'mp3' | 'ogg';
+export type ExportMode = 'full_mix' | 'adaptive_stems' | 'midi';
 export type TrackEngine = 'soundfont' | 'chiptune';
 export type PatternClef = 'treble' | 'bass' | 'grand' | 'percussion';
 
@@ -48,6 +49,15 @@ export interface SceneDef {
   stem_volumes: Record<string, number>;
 }
 
+export interface ClipDef {
+  id: string;
+  pattern_id: string;
+  start_bar: number;
+  repeats: number;
+  transpose: number;
+  muted: boolean;
+}
+
 export interface TrackDef {
   id: string;
   name: string;
@@ -60,6 +70,7 @@ export interface TrackDef {
   muted: boolean;
   solo: boolean;
   pattern_ids: string[];
+  clips: ClipDef[];
 }
 
 export interface SongDocument {
@@ -91,6 +102,7 @@ export interface PatternNote {
   accidental: string | null;
   tie_next: boolean;
   arpeggio: boolean;
+  staff?: string | null;
 }
 
 export interface PatternDocument {
@@ -100,6 +112,50 @@ export interface PatternDocument {
   bars: number;
   clef: PatternClef;
   notes: PatternNote[];
+}
+
+export interface SongBundle {
+  song: SongDocument;
+  patterns: Record<string, PatternDocument>;
+}
+
+export interface ExportSongRequest {
+  slug: string;
+  format: ExportFormat;
+  mode: ExportMode;
+  seamless_loop: boolean;
+  include_intro: boolean;
+  write_manifest: boolean;
+  target_subpath: string | null;
+}
+
+export interface ExportSongResult {
+  output_dir: string;
+  files: string[];
+  manifest_path: string | null;
+  sample_rate: number;
+  loop_start_sample: number;
+  loop_end_sample: number;
+}
+
+export interface DivyrManifest {
+  schema_version: number;
+  name: string;
+  title: string;
+  bpm: number;
+  time_signature: [number, number];
+  sample_rate: number;
+  loop_start_sample: number;
+  loop_end_sample: number;
+  stems: Record<string, string>;
+  scenes: Record<string, Record<string, number>>;
+}
+
+export interface EncoderCapabilities {
+  wav: boolean;
+  midi: boolean;
+  ogg: boolean;
+  mp3: boolean;
 }
 
 export interface SoundfontCandidate {

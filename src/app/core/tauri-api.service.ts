@@ -5,12 +5,17 @@ import { open } from '@tauri-apps/plugin-dialog';
 import {
   AppInfo,
   AudioStatus,
+  EncoderCapabilities,
   EVENT_PLAYBACK_PROGRESS,
+  ExportSongRequest,
+  ExportSongResult,
   FolderCheckResult,
   MachineConfig,
+  PatternDocument,
   PlaybackProgress,
   ProjectConfig,
   ProjectOverview,
+  SongBundle,
   SongDocument,
   SongSummary,
   SoundfontCandidate,
@@ -59,8 +64,8 @@ export class TauriApiService {
     return this.call<AudioStatus>('select_soundfont', { path });
   }
 
-  previewNote(key: number, program: number, velocity = 96): Promise<void> {
-    return this.call<void>('preview_note', { key, program, velocity });
+  previewNote(key: number, program: number, velocity = 96, isPercussion = false): Promise<void> {
+    return this.call<void>('preview_note', { key, program, velocity, isPercussion });
   }
 
   previewInstrument(program: number): Promise<void> {
@@ -119,6 +124,76 @@ export class TauriApiService {
 
   deleteSong(slug: string): Promise<void> {
     return this.call<void>('delete_song', { slug });
+  }
+
+  getSongBundle(slug: string): Promise<SongBundle> {
+    return this.call<SongBundle>('get_song_bundle', { slug });
+  }
+
+  saveSongDoc(song: SongDocument): Promise<void> {
+    return this.call<void>('save_song_doc', { song });
+  }
+
+  savePatternDoc(slug: string, pattern: PatternDocument): Promise<void> {
+    return this.call<void>('save_pattern_doc', { slug, pattern });
+  }
+
+  deletePatternDoc(slug: string, patternId: string): Promise<void> {
+    return this.call<void>('delete_pattern_doc', { slug, patternId });
+  }
+
+  playSong(
+    bundle: SongBundle,
+    sceneVolumes: Record<string, number> | null,
+    startMs = 0,
+    loopEnabled = true,
+  ): Promise<void> {
+    return this.call<void>('play_song', {
+      bundle,
+      sceneVolumes,
+      startMs,
+      loopEnabled,
+    });
+  }
+
+  updateSongMix(song: SongDocument, sceneVolumes: Record<string, number> | null): Promise<void> {
+    return this.call<void>('update_song_mix', { song, sceneVolumes });
+  }
+
+  playPattern(
+    pattern: PatternDocument,
+    bpm: number,
+    timeSigNum: number,
+    timeSigDen: number,
+    gmProgram: number,
+    isPercussion: boolean,
+    loopEnabled = true,
+  ): Promise<void> {
+    return this.call<void>('play_pattern', {
+      pattern,
+      bpm,
+      timeSigNum,
+      timeSigDen,
+      gmProgram,
+      isPercussion,
+      loopEnabled,
+    });
+  }
+
+  pausePlayback(): Promise<void> {
+    return this.call<void>('pause_playback');
+  }
+
+  seekPlayback(positionMs: number): Promise<void> {
+    return this.call<void>('seek_playback', { positionMs });
+  }
+
+  getEncoderCapabilities(): Promise<EncoderCapabilities> {
+    return this.call<EncoderCapabilities>('get_encoder_capabilities');
+  }
+
+  exportSong(request: ExportSongRequest): Promise<ExportSongResult> {
+    return this.call<ExportSongResult>('export_song', { request });
   }
 
   async pickFolder(title: string): Promise<string | null> {

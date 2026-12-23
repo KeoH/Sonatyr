@@ -11,10 +11,10 @@ interface ToolItem {
 }
 
 const TOOLS: readonly ToolItem[] = [
+  { mode: 'stems', icon: 'layers', labelKey: 'toolbar.stems' },
+  { mode: 'pianoroll', icon: 'piano', labelKey: 'toolbar.pianoroll' },
+  { mode: 'score', icon: 'staff', labelKey: 'toolbar.score' },
   { mode: 'studio', icon: 'music', labelKey: 'toolbar.studio' },
-  { mode: 'stems', icon: 'layers', labelKey: 'toolbar.stems', phase: 'P1' },
-  { mode: 'pianoroll', icon: 'piano', labelKey: 'toolbar.pianoroll', phase: 'P1' },
-  { mode: 'score', icon: 'staff', labelKey: 'toolbar.score', phase: 'P1' },
   { mode: 'sfx', icon: 'waveform', labelKey: 'toolbar.sfx', phase: 'P2' },
 ];
 
