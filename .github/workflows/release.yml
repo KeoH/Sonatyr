@@ -1,0 +1,134 @@
+name: Release
+
+# Every push to main: tests, then release-please updates the "chore(main): release X.Y.Z" PR.
+# Merging that PR creates the vX.Y.Z tag and GitHub Release, and `bundle` attaches the Linux installers.
+on:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: release
+  cancel-in-progress: false
+
+jobs:
+  test:
+    uses: ./.github/workflows/ci.yml
+    # A called workflow can't get more than its caller grants (the coverage job asks for these).
+    permissions:
+      contents: read
+      pull-requests: write
+
+  release-please:
+    name: Release PR
+    needs: test
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+      pull-requests: write
+    outputs:
+      release_created: ${{ steps.release.outputs.release_created }}
+      tag_name: ${{ steps.release.outputs.tag_name }}
+    steps:
+      # With GITHUB_TOKEN the release PR doesn't trigger ci.yml; a PAT in RELEASE_PLEASE_TOKEN does.
+      - uses: googleapis/release-please-action@v5
+        id: release
+        with:
+          token: ${{ secrets.RELEASE_PLEASE_TOKEN || github.token }}
+
+  bundle:
+    name: Installers (${{ matrix.name }})
+    needs: release-please
+    if: ${{ needs.release-please.outputs.release_created == 'true' }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          # The oldest supported Ubuntu: the AppImage links against its glibc, so it runs on more distros.
+          # Ships .deb (Ubuntu/Debian), .rpm (Fedora/RHEL/openSUSE) and .AppImage (universal Linux).
+          - name: Linux
+            os: ubuntu-22.04
+            build-args: --bundles deb,rpm,appimage
+            installers: >-
+              target/release/bundle/deb/*.deb
+              target/release/bundle/rpm/*.rpm
+              target/release/bundle/appimage/*.AppImage
+    runs-on: ${{ matrix.os }}
+    permissions:
+      contents: read
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ needs.release-please.outputs.tag_name }}
+
+      - if: ${{ runner.os == 'Linux' }}
+        uses: ./.github/actions/setup-linux
+
+      - uses: pnpm/action-setup@v4
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: pnpm
+
+      - uses: dtolnay/rust-toolchain@stable
+
+      - uses: Swatinem/rust-cache@v2
+        with:
+          shared-key: bundle
+
+      - run: pnpm install --frozen-lockfile
+
+      # beforeBuildCommand builds the frontend; --bundles builds the Linux package formats.
+      - name: Build installers
+        run: pnpm tauri build ${{ matrix.build-args }}
+
+      # "Sonatyr_X.Y.Z_amd64.deb" -> "sonatyr_X.Y.Z_amd64.deb"
+      - name: Collect installers
+        run: |
+          out="$RUNNER_TEMP/installers"
+          mkdir -p "$out"
+          shopt -s nullglob
+          for f in ${{ matrix.installers }}; do
+            name="$(basename "$f")"
+            name="${name// /-}"
+            cp "$f" "$out/${name/Sonatyr/sonatyr}"
+          done
+          ls -1 "$out" | grep -q . || { echo "No installers were built" >&2; exit 1; }
+          ls -l "$out"
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: installers-${{ matrix.name }}
+          path: ${{ runner.temp }}/installers
+          if-no-files-found: error
+
+  publish:
+    name: Upload installers
+    needs: [release-please, bundle]
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+    env:
+      TAG: ${{ needs.release-please.outputs.tag_name }}
+    steps:
+      - uses: actions/download-artifact@v8
+        with:
+          pattern: installers-*
+          path: installers
+          merge-multiple: true
+
+      # A single SHA256SUMS.txt for all Linux packages.
+      - name: Upload to the release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        working-directory: installers
+        run: |
+          sha256sum * > SHA256SUMS.txt
+          cat SHA256SUMS.txt
+          gh release upload "$TAG" * --clobber --repo "$GITHUB_REPOSITORY"

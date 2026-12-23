@@ -1,7 +1,8 @@
-import { ChangeDetectionStrategy, Component, inject } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, inject } from '@angular/core';
 import { AudioStore } from '../../core/audio.store';
 import { I18nService } from '../../core/i18n/i18n.service';
-import { ProjectStore } from '../../core/project.store';
+import { formatTimeMs } from '../../core/music-theory';
+import { SongStore } from '../../core/song.store';
 import { IconComponent } from '../icon/icon.component';
 
 @Component({
@@ -13,44 +14,70 @@ import { IconComponent } from '../icon/icon.component';
     <footer class="timeline-shell" [attr.aria-label]="i18n.t('timeline.transport')">
       <div class="transport-bar">
         <div class="transport-left">
-          <button type="button" class="tp-btn primary" (click)="audio.previewInstrument()">
+          <button type="button" class="tp-btn primary" (click)="songStore.playSong()">
             <app-icon name="play" [size]="12" />
-            <span>{{ i18n.t('timeline.playPreview') }}</span>
+            <span>{{ i18n.t('timeline.playSong') }}</span>
           </button>
-          <button type="button" class="tp-btn" (click)="audio.stop()">
+          <button type="button" class="tp-btn" (click)="songStore.pause()">
+            <span>{{ i18n.t('timeline.pause') }}</span>
+          </button>
+          <button type="button" class="tp-btn" (click)="songStore.stop()">
             <app-icon name="stop" [size]="11" />
             <span>{{ i18n.t('timeline.stop') }}</span>
+          </button>
+          <button
+            type="button"
+            class="tp-btn"
+            [class.toggled]="songStore.loopEnabled()"
+            (click)="songStore.toggleLoop()"
+          >
+            <span>{{ i18n.t('timeline.loop') }}</span>
           </button>
 
           <div class="readouts mono">
             <span class="readout">
+              <strong>{{ timeLabel() }}</strong>
+            </span>
+            <span class="readout">
               <span class="lbl">{{ i18n.t('timeline.bpm') }}</span>
-              <strong>{{ project.activeSong()?.bpm ?? 120 }}</strong>
+              <strong>{{ songStore.song()?.bpm ?? 120 }}</strong>
             </span>
             <span class="readout">
               <span class="lbl">{{ i18n.t('timeline.meter') }}</span>
               <strong>
-                {{ project.activeSong()?.time_sig_num ?? 4 }}/{{
-                  project.activeSong()?.time_sig_den ?? 4
+                {{ songStore.song()?.time_sig_num ?? 4 }}/{{
+                  songStore.song()?.time_sig_den ?? 4
                 }}
               </strong>
             </span>
+            @if (activeSceneName(); as sname) {
+              <span class="scene-tag">{{ sname }}</span>
+            }
           </div>
         </div>
 
         <span class="state-pill mono" [class.playing]="audio.isPlaying()">
-          {{ audio.isPlaying() ? i18n.t('timeline.playing') : i18n.t('timeline.ready') }}
+          @if (songStore.saving()) {
+            {{ i18n.t('timeline.saving') }}
+          } @else {
+            {{ audio.isPlaying() ? i18n.t('timeline.playing') : i18n.t('timeline.ready') }}
+          }
         </span>
       </div>
 
       <div class="timeline-lane">
-        <div class="progress-track">
+        <div class="progress-track" (pointerdown)="seek($event)">
           <div class="progress-fill" [style.width.%]="audio.progressRatio() * 100"></div>
         </div>
-        @if (project.activeSong(); as song) {
+        @if (songStore.song(); as song) {
           <div class="bar-ruler mono">
-            @for (bar of bars(song.loop_end_bar); track bar) {
-              <span class="bar-tick">{{ bar }}</span>
+            @for (bar of bars(songStore.totalBars()); track bar) {
+              <span
+                class="bar-tick"
+                [class.in-loop]="bar - 1 >= song.loop_start_bar && bar - 1 < song.loop_end_bar"
+              >
+                {{ bar }}
+              </span>
             }
           </div>
         }
@@ -82,7 +109,7 @@ import { IconComponent } from '../icon/icon.component';
     .transport-left {
       display: flex;
       align-items: center;
-      gap: 8px;
+      gap: 6px;
     }
 
     .tp-btn {
@@ -104,6 +131,12 @@ import { IconComponent } from '../icon/icon.component';
       border-color: var(--accent);
       color: var(--accent-text);
       font-weight: 600;
+    }
+
+    .tp-btn.toggled {
+      background: var(--cyan-dim);
+      border-color: var(--cyan-border);
+      color: var(--cyan);
     }
 
     .readouts {
@@ -128,6 +161,16 @@ import { IconComponent } from '../icon/icon.component';
 
     .readout strong {
       color: var(--text-primary);
+    }
+
+    .scene-tag {
+      padding: 1px 7px;
+      border-radius: 999px;
+      background: var(--accent-dim);
+      border: 1px solid var(--accent-border);
+      color: var(--accent-hover);
+      font-size: 10px;
+      font-weight: 600;
     }
 
     .state-pill {
@@ -156,41 +199,66 @@ import { IconComponent } from '../icon/icon.component';
     }
 
     .progress-track {
-      height: 8px;
+      height: 10px;
       border-radius: 999px;
       background: var(--bg-surface);
       overflow: hidden;
+      cursor: pointer;
     }
 
     .progress-fill {
       height: 100%;
       background: linear-gradient(90deg, var(--accent), var(--cyan));
-      transition: width 60ms linear;
+      transition: width 50ms linear;
     }
 
     .bar-ruler {
       display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(40px, 1fr));
+      grid-template-columns: repeat(auto-fit, minmax(36px, 1fr));
       gap: 4px;
     }
 
     .bar-tick {
-      padding: 4px 6px;
+      padding: 3px 6px;
       border-radius: var(--radius-sm);
       border: 1px solid var(--border-subtle);
       background: rgba(26, 32, 48, 0.55);
       color: var(--text-muted);
-      font-size: 10.5px;
+      font-size: 10px;
+    }
+
+    .bar-tick.in-loop {
+      border-color: var(--accent-border);
+      color: var(--accent-hover);
     }
   `,
 })
 export class BottomTimelineComponent {
   readonly i18n = inject(I18nService);
-  readonly project = inject(ProjectStore);
+  readonly songStore = inject(SongStore);
   readonly audio = inject(AudioStore);
+
+  readonly timeLabel = computed(() => {
+    const pb = this.audio.playback();
+    const cur = pb?.position_ms ?? 0;
+    const dur = pb?.duration_ms ?? this.songStore.durationMs();
+    return `${formatTimeMs(cur)} / ${formatTimeMs(dur)}`;
+  });
+
+  readonly activeSceneName = computed(() => {
+    const sid = this.songStore.activeSceneId();
+    return this.songStore.song()?.scenes.find((s) => s.id === sid)?.name ?? null;
+  });
 
   bars(count: number): number[] {
     const n = Math.min(16, Math.max(4, count));
     return Array.from({ length: n }, (_, i) => i + 1);
+  }
+
+  seek(event: PointerEvent): void {
+    const rect = (event.currentTarget as HTMLElement).getBoundingClientRect();
+    const ratio = Math.max(0, Math.min(1, (event.clientX - rect.left) / Math.max(1, rect.width)));
+    const dur = this.audio.playback()?.duration_ms ?? this.songStore.durationMs();
+    void this.songStore.seek(dur * ratio);
   }
 }

@@ -19,12 +19,13 @@ function readNumber(key: string, fallback: number, min: number, max: number): nu
 
 @Injectable({ providedIn: 'root' })
 export class UiLayoutStore {
-  readonly activeMode = signal<StudioMode>('studio');
+  readonly activeMode = signal<StudioMode>('stems');
   readonly rightDockWidth = signal<number>(readNumber(STORAGE_KEY_DOCK, 304, 240, 460));
   readonly rightDockCollapsed = signal<boolean>(false);
   readonly timelineHeight = signal<number>(readNumber(STORAGE_KEY_TIMELINE, 140, 96, 320));
   readonly timelineCollapsed = signal<boolean>(false);
   readonly aboutOpen = signal<boolean>(false);
+  readonly exportOpen = signal<boolean>(false);
 
   setMode(mode: StudioMode): void {
     this.activeMode.set(mode);
