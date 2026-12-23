@@ -4,6 +4,8 @@ import { listen, UnlistenFn } from '@tauri-apps/api/event';
 import { open } from '@tauri-apps/plugin-dialog';
 import {
   AppInfo,
+  AtelyrAssetStatus,
+  AtelyrSyncSummary,
   AudioStatus,
   ChiptunePatch,
   ChiptunePreset,
@@ -252,6 +254,14 @@ export class TauriApiService {
 
   exportSfxDoc(request: ExportSfxRequest): Promise<ExportSfxResult> {
     return this.call<ExportSfxResult>('export_sfx_doc', { request });
+  }
+
+  getAtelyrStatus(): Promise<AtelyrSyncSummary> {
+    return this.call<AtelyrSyncSummary>('get_atelyr_status');
+  }
+
+  syncAtelyrAssets(status: AtelyrAssetStatus): Promise<AtelyrSyncSummary> {
+    return this.call<AtelyrSyncSummary>('sync_atelyr_assets', { status });
   }
 
   listMidiPorts(): Promise<MidiPortInfo[]> {

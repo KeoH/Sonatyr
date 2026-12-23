@@ -761,6 +761,7 @@ mod tests {
                 batch_variations: true,
                 write_soundbank: true,
                 target_subpath: None,
+                atelyr_status: None,
             },
         )
         .unwrap();

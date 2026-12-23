@@ -232,6 +232,22 @@ pub enum ExportMode {
     Midi,
 }
 
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, Default)]
+pub enum AtelyrAssetStatus {
+    #[default]
+    Placeholder,
+    Final,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct AtelyrSyncSummary {
+    pub has_atelyr: bool,
+    pub meta_path: String,
+    pub tracked_audio_count: usize,
+    pub placeholder_count: usize,
+    pub final_count: usize,
+}
+
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct ExportSongRequest {
     pub slug: String,
@@ -241,6 +257,8 @@ pub struct ExportSongRequest {
     pub include_intro: bool,
     pub write_manifest: bool,
     pub target_subpath: Option<String>,
+    #[serde(default)]
+    pub atelyr_status: Option<AtelyrAssetStatus>,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
@@ -463,6 +481,8 @@ pub struct ExportSfxRequest {
     pub batch_variations: bool,
     pub write_soundbank: bool,
     pub target_subpath: Option<String>,
+    #[serde(default)]
+    pub atelyr_status: Option<AtelyrAssetStatus>,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]

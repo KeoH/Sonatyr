@@ -150,6 +150,15 @@
     "exporting": "Rendering…",
     "done": "Export complete"
   },
+  "atelyr": {
+    "badge": "Atelyr Sync",
+    "exportSyncLabel": "Atelyr Asset Status (.atelyr/assets-meta.json)",
+    "syncNone": "Do not update Atelyr",
+    "statusPlaceholder": "Mark exported files as Placeholder",
+    "statusFinal": "Mark exported files as Final",
+    "final": "Final",
+    "placeholder": "Placeholder"
+  },
   "dock": {
     "title": "Inspector",
     "soundfontSection": "SoundFont & Synth",

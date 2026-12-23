@@ -1,10 +1,11 @@
-import { ChangeDetectionStrategy, Component, effect, inject, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, effect, inject, signal, untracked } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { AudioStore } from '../../core/audio.store';
 import { I18nService } from '../../core/i18n/i18n.service';
 import { MidiInputStore } from '../../core/midi-input.store';
-import { ExportFormat } from '../../core/models';
+import { AtelyrSyncSummary, ExportFormat } from '../../core/models';
 import { ProjectStore } from '../../core/project.store';
+import { TauriApiService } from '../../core/tauri-api.service';
 import { IconComponent } from '../icon/icon.component';
 
 @Component({
@@ -184,6 +185,28 @@ import { IconComponent } from '../icon/icon.component';
             <app-icon name="check" [size]="13" />
             <span>{{ savedFlash() ? i18n.t('dock.saved') : i18n.t('dock.saveConfig') }}</span>
           </button>
+
+          @if (atelyrStatus(); as at) {
+            @if (at.has_atelyr) {
+              <div class="atelyr-badge mono">
+                <div class="atelyr-head">
+                  <span>{{ i18n.t('atelyr.badge') }}</span>
+                  <button
+                    type="button"
+                    class="icon-btn"
+                    [title]="i18n.t('midi.refresh')"
+                    (click)="refreshAtelyr()"
+                  >
+                    <app-icon name="refresh" [size]="11" />
+                  </button>
+                </div>
+                <div class="atelyr-counts">
+                  <span class="pill-ok">{{ at.final_count }} {{ i18n.t('atelyr.final') }}</span>
+                  <span class="pill-warn">{{ at.placeholder_count }} {{ i18n.t('atelyr.placeholder') }}</span>
+                </div>
+              </div>
+            }
+          }
         </section>
       }
     </aside>
@@ -423,6 +446,52 @@ import { IconComponent } from '../icon/icon.component';
       font-size: 10.5px;
       color: #f87171;
     }
+
+    .atelyr-badge {
+      margin-top: 2px;
+      padding: 8px;
+      border-radius: var(--radius-sm);
+      background: var(--bg-input);
+      border: 1px solid var(--border-subtle);
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      font-size: 11px;
+    }
+
+    .atelyr-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      color: var(--text-secondary);
+      font-weight: 600;
+    }
+
+    .atelyr-counts {
+      display: flex;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+
+    .pill-ok,
+    .pill-warn {
+      padding: 2px 7px;
+      border-radius: 999px;
+      font-size: 10.5px;
+      font-weight: 600;
+    }
+
+    .pill-ok {
+      background: var(--emerald-dim);
+      color: var(--emerald);
+      border: 1px solid var(--emerald-border);
+    }
+
+    .pill-warn {
+      background: rgba(245, 158, 11, 0.14);
+      color: #fbbf24;
+      border: 1px solid rgba(245, 158, 11, 0.35);
+    }
   `,
 })
 export class RightDockComponent {
@@ -430,11 +499,13 @@ export class RightDockComponent {
   readonly project = inject(ProjectStore);
   readonly audio = inject(AudioStore);
   readonly midi = inject(MidiInputStore);
+  private readonly api = inject(TauriApiService);
 
   exportDir = 'assets/audio';
   exportFormat: ExportFormat = 'wav';
   defaultBpm = 120;
   readonly savedFlash = signal(false);
+  readonly atelyrStatus = signal<AtelyrSyncSummary | null>(null);
 
   private _lastProjectKey = '';
 
@@ -448,9 +519,26 @@ export class RightDockComponent {
           this.exportDir = p.config.export_dir;
           this.exportFormat = p.config.default_export_format;
           this.defaultBpm = p.config.default_bpm;
+          untracked(() => {
+            void this.refreshAtelyr();
+          });
         }
+      } else {
+        untracked(() => this.atelyrStatus.set(null));
       }
     });
+  }
+
+  async refreshAtelyr(): Promise<void> {
+    if (!this.api.available || this.project.isDemoMode() || !this.project.activeProject()) {
+      this.atelyrStatus.set(null);
+      return;
+    }
+    try {
+      this.atelyrStatus.set(await this.api.getAtelyrStatus());
+    } catch {
+      this.atelyrStatus.set(null);
+    }
   }
 
   async saveConfig(): Promise<void> {

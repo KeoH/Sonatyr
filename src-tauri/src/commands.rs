@@ -4,17 +4,19 @@ use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
 use std::sync::{Arc, RwLock};
 
+use sonatyr_core::atelyr;
 use sonatyr_core::audio_engine::{render_events_to_wav, AudioEngine};
 use sonatyr_core::chiptune::chiptune_presets;
 use sonatyr_core::exporter::{detect_encoder_capabilities, export_song_bundle};
 use sonatyr_core::midi::{instrument_preview_events, note_preview_events_on_channel};
 use sonatyr_core::midi_input::{self, MidiInputEngine};
 use sonatyr_core::models::{
-    AppInfo, AudioStatus, ChannelEngine, ChiptunePatch, ChiptunePreset, EncoderCapabilities,
-    ExportSfxRequest, ExportSfxResult, ExportSongRequest, ExportSongResult, FolderCheckResult,
-    MachineConfig, MidiInputStatus, MidiPortInfo, PatternDocument, PatternNote, ProjectConfig,
-    ProjectOverview, SfxCategory, SfxDocument, SfxPreviewResult, SfxSummary, SongBundle,
-    SongDocument, SongSummary, SoundfontCandidate, TrackEngine,
+    AppInfo, AtelyrAssetStatus, AtelyrSyncSummary, AudioStatus, ChannelEngine, ChiptunePatch,
+    ChiptunePreset, EncoderCapabilities, ExportSfxRequest, ExportSfxResult, ExportSongRequest,
+    ExportSongResult, FolderCheckResult, MachineConfig, MidiInputStatus, MidiPortInfo,
+    PatternDocument, PatternNote, ProjectConfig, ProjectOverview, SfxCategory, SfxDocument,
+    SfxPreviewResult, SfxSummary, SongBundle, SongDocument, SongSummary, SoundfontCandidate,
+    TrackEngine,
 };
 use sonatyr_core::project;
 use sonatyr_core::sequencer::{
@@ -478,12 +480,24 @@ pub async fn export_song(
         .sound_font()
         .ok_or_else(|| "No valid SoundFont loaded".to_string())?;
     let sr = state.engine.sample_rate();
+    let atelyr_status = request.atelyr_status;
+    let root_for_sync = root.clone();
 
-    tauri::async_runtime::spawn_blocking(move || {
+    let result = tauri::async_runtime::spawn_blocking(move || {
         export_song_bundle(&root, &overview.config, &bundle, sf, sr, &request)
     })
     .await
-    .map_err(|e| format!("Export task failed: {e}"))?
+    .map_err(|e| format!("Export task failed: {e}"))??;
+
+    if let Some(status) = atelyr_status {
+        let mut all = result.files.clone();
+        if let Some(manifest) = &result.manifest_path {
+            all.push(manifest.clone());
+        }
+        let _ = atelyr::mark_exported_assets(&root_for_sync, &all, status)?;
+    }
+
+    Ok(result)
 }
 
 // ---------------------------------------------------------------------------
@@ -559,11 +573,46 @@ pub async fn export_sfx_doc(
     let overview = project::open_project(&root)?;
     let doc = sfx::load_sfx(&root, &request.slug)?;
     let sr = state.engine.sample_rate();
-    tauri::async_runtime::spawn_blocking(move || {
+    let atelyr_status = request.atelyr_status;
+    let root_for_sync = root.clone();
+
+    let result = tauri::async_runtime::spawn_blocking(move || {
         sfx::export_sfx(&root, &overview.config, &doc, sr, &request)
     })
     .await
-    .map_err(|e| format!("SFX export failed: {e}"))?
+    .map_err(|e| format!("SFX export failed: {e}"))??;
+
+    if let Some(status) = atelyr_status {
+        let mut all = result.files.clone();
+        if let Some(sb) = &result.soundbank_path {
+            all.push(sb.clone());
+        }
+        let _ = atelyr::mark_exported_assets(&root_for_sync, &all, status)?;
+    }
+
+    Ok(result)
+}
+
+// ---------------------------------------------------------------------------
+// Atelyr `.atelyr/assets-meta.json` Sync commands (Phase 3A)
+// ---------------------------------------------------------------------------
+
+#[tauri::command]
+pub async fn get_atelyr_status(state: State<'_, AppState>) -> Result<AtelyrSyncSummary, String> {
+    let root = state.require_project_root()?;
+    let overview = project::open_project(&root)?;
+    Ok(atelyr::inspect_atelyr_audio(&root, &overview.config.export_dir))
+}
+
+#[tauri::command]
+pub async fn sync_atelyr_assets(
+    state: State<'_, AppState>,
+    status: AtelyrAssetStatus,
+) -> Result<AtelyrSyncSummary, String> {
+    let root = state.require_project_root()?;
+    let overview = project::open_project(&root)?;
+    let _ = atelyr::sync_export_dir(&root, &overview.config.export_dir, status)?;
+    Ok(atelyr::inspect_atelyr_audio(&root, &overview.config.export_dir))
 }
 
 // ---------------------------------------------------------------------------
