@@ -1,0 +1,103 @@
+{
+  "app": {
+    "name": "Sonatyr",
+    "subtitle": "Estudio de música adaptativa para videojuegos — local-first, amigable con Git, KeoH Game Suite"
+  },
+  "menu": {
+    "file": "Archivo",
+    "edit": "Editar",
+    "view": "Ver",
+    "audio": "Audio",
+    "help": "Ayuda",
+    "openFolder": "Abrir o iniciar carpeta del juego…",
+    "openDemo": "Abrir estudio demo",
+    "closeProject": "Cerrar proyecto",
+    "welcome": "Pantalla de inicio",
+    "exportTestWav": "Exportar WAV de prueba",
+    "toggleRightDock": "Mostrar/ocultar inspector",
+    "toggleTimeline": "Mostrar/ocultar barra de transporte",
+    "previewArpeggio": "Probar arpegio del instrumento",
+    "stopPlayback": "Detener reproducción",
+    "reloadSoundfonts": "Reescanear SoundFonts",
+    "about": "Acerca de Sonatyr"
+  },
+  "welcome": {
+    "start": "Iniciar",
+    "openFolder": "Abrir / iniciar carpeta del juego…",
+    "openDemo": "Abrir estudio demo",
+    "recent": "Proyectos de juego recientes",
+    "noRecents": "Aún no hay carpetas recientes. Elige el directorio de tu juego para crear el espacio oculto .sonatyr/.",
+    "removeRecent": "Quitar de recientes",
+    "initTitle": "Inicializar Sonatyr en la carpeta del juego",
+    "initDesc": "No se encontró .sonatyr/ en esta carpeta. Sonatyr guarda las composiciones editables en .sonatyr/ y exporta el audio final fuera.",
+    "projectName": "Nombre del juego / proyecto",
+    "exportDir": "Carpeta de audio exportado (relativa al juego)",
+    "createStarter": "Crear canción adaptativa inicial (main_theme)",
+    "cancel": "Cancelar",
+    "initialize": "Inicializar proyecto"
+  },
+  "toolbar": {
+    "studio": "Pad de Audio",
+    "stems": "Arreglo y Stems (Fase 1)",
+    "pianoroll": "Piano Roll (Fase 1)",
+    "score": "Partitura (Fase 1)",
+    "sfx": "Estudio SFX (Fase 2)"
+  },
+  "studio": {
+    "songs": "Canciones",
+    "newSong": "Nueva canción",
+    "songTitlePlaceholder": "Título (ej. Aldea del Bosque)",
+    "create": "Crear",
+    "deleteSong": "Eliminar canción",
+    "demoBadge": "Modo Demo Web",
+    "nativeBadge": "Audio Rust Nativo",
+    "padTitle": "Pad Interactivo del Motor de Audio",
+    "padSubtitle": "Haz clic en las teclas o pulsa A W S E D F T G Y H U J K en tu teclado para probar el SoundFont activo en tiempo real.",
+    "instrument": "Instrumento GM",
+    "previewArp": "Probar arpegio",
+    "stop": "Detener",
+    "exportWav": "Exportar WAV de prueba",
+    "exportedTo": "WAV exportado en",
+    "noSoundfontFallback": "El piano integrado solo expone el Programa 0. Instala FluidR3_GM.sf2 o elige un SoundFont GM para los 128 instrumentos.",
+    "stemsTitle": "Estructura y Stems Adaptativos",
+    "stemsSubtitle": "JSON modular listo dentro de .sonatyr/songs/{slug}/",
+    "bars": "compases",
+    "loopLabel": "Loop",
+    "introLabel": "Intro",
+    "comingSoonTitle": "Próximamente en {phase}",
+    "comingSoonBody": "El editor de {module} se construirá directamente sobre el modelo unificado de patrones a 480 TPQ iniciado en la Fase 0."
+  },
+  "dock": {
+    "title": "Inspector",
+    "soundfontSection": "SoundFont y Síntesis",
+    "activeSf2": "SoundFont activo",
+    "browseSf2": "Elegir .sf2…",
+    "sampleRate": "Frecuencia",
+    "programs": "Programas GM",
+    "audioDevice": "Salida",
+    "deviceActive": "Hardware activo",
+    "deviceNull": "Reloj nulo",
+    "projectSection": "Rutas del Proyecto",
+    "gameRoot": "Raíz del juego",
+    "sourceDir": "Composiciones (oculta)",
+    "exportDir": "Carpeta de audio exportado",
+    "defaultFormat": "Formato de exportación",
+    "defaultBpm": "BPM por defecto",
+    "saveConfig": "Guardar configuración",
+    "saved": "Guardado"
+  },
+  "timeline": {
+    "transport": "Transporte",
+    "playPreview": "Probar",
+    "stop": "Detener",
+    "bpm": "BPM",
+    "meter": "Compás",
+    "ready": "Listo",
+    "playing": "Reproduciendo"
+  },
+  "about": {
+    "title": "Acerca de Sonatyr",
+    "close": "Cerrar",
+    "desc": "Estudio local-first de música adaptativa y audio para videojuegos con Angular 22, Tauri 2 y Rust (sonatyr-core)."
+  }
+}

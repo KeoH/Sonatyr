@@ -1,0 +1,103 @@
+{
+  "app": {
+    "name": "Sonatyr",
+    "subtitle": "Adaptive game music studio — local-first, Git-friendly, built for KeoH Game Suite"
+  },
+  "menu": {
+    "file": "File",
+    "edit": "Edit",
+    "view": "View",
+    "audio": "Audio",
+    "help": "Help",
+    "openFolder": "Open or Init Game Folder…",
+    "openDemo": "Open Demo Studio",
+    "closeProject": "Close Project",
+    "welcome": "Welcome Screen",
+    "exportTestWav": "Export Test WAV",
+    "toggleRightDock": "Toggle Inspector Dock",
+    "toggleTimeline": "Toggle Transport Bar",
+    "previewArpeggio": "Preview Instrument Arpeggio",
+    "stopPlayback": "Stop Playback",
+    "reloadSoundfonts": "Rescan SoundFonts",
+    "about": "About Sonatyr"
+  },
+  "welcome": {
+    "start": "Start",
+    "openFolder": "Open / Initialize Game Folder…",
+    "openDemo": "Open Demo Studio",
+    "recent": "Recent Game Projects",
+    "noRecents": "No recent game folders yet. Pick a game directory to create a hidden .sonatyr/ music workspace.",
+    "removeRecent": "Remove from recent",
+    "initTitle": "Initialize Sonatyr in Game Folder",
+    "initDesc": "No .sonatyr/ directory was found here. Sonatyr keeps editable compositions inside .sonatyr/ and writes rendered audio outside it.",
+    "projectName": "Game / Project Name",
+    "exportDir": "Export Audio Folder (relative to game root)",
+    "createStarter": "Create starter adaptive song (main_theme)",
+    "cancel": "Cancel",
+    "initialize": "Initialize Project"
+  },
+  "toolbar": {
+    "studio": "Audio Pad",
+    "stems": "Arrange & Stems (Phase 1)",
+    "pianoroll": "Piano Roll (Phase 1)",
+    "score": "Score Staff (Phase 1)",
+    "sfx": "SFX Studio (Phase 2)"
+  },
+  "studio": {
+    "songs": "Songs",
+    "newSong": "New Song",
+    "songTitlePlaceholder": "Song title (e.g. Forest Village)",
+    "create": "Create",
+    "deleteSong": "Delete song",
+    "demoBadge": "Web Demo Mode",
+    "nativeBadge": "Native Rust Audio",
+    "padTitle": "Interactive Audio Engine Pad",
+    "padSubtitle": "Click keys or press A W S E D F T G Y H U J K on your keyboard to audition the active SoundFont in real time.",
+    "instrument": "GM Instrument",
+    "previewArp": "Preview Arpeggio",
+    "stop": "Stop",
+    "exportWav": "Export Test WAV",
+    "exportedTo": "WAV exported to",
+    "noSoundfontFallback": "Built-in piano exposes Program 0. Install FluidR3_GM.sf2 or select a GM SoundFont for all 128 instruments.",
+    "stemsTitle": "Song Structure & Adaptive Stems",
+    "stemsSubtitle": "Modular JSON ready inside .sonatyr/songs/{slug}/",
+    "bars": "bars",
+    "loopLabel": "Loop",
+    "introLabel": "Intro",
+    "comingSoonTitle": "Coming in {phase}",
+    "comingSoonBody": "The {module} editor will build directly on the unified 480 TPQ pattern model initialized in Phase 0."
+  },
+  "dock": {
+    "title": "Inspector",
+    "soundfontSection": "SoundFont & Synth",
+    "activeSf2": "Active SoundFont",
+    "browseSf2": "Choose .sf2…",
+    "sampleRate": "Sample Rate",
+    "programs": "GM Programs",
+    "audioDevice": "Output",
+    "deviceActive": "Hardware Active",
+    "deviceNull": "Null Clock",
+    "projectSection": "Game Project Paths",
+    "gameRoot": "Game Root",
+    "sourceDir": "Compositions (Hidden)",
+    "exportDir": "Rendered Audio Folder",
+    "defaultFormat": "Default Export Format",
+    "defaultBpm": "Default BPM",
+    "saveConfig": "Save Project Config",
+    "saved": "Saved"
+  },
+  "timeline": {
+    "transport": "Transport",
+    "playPreview": "Preview",
+    "stop": "Stop",
+    "bpm": "BPM",
+    "meter": "Meter",
+    "ready": "Ready",
+    "playing": "Playing"
+  },
+  "about": {
+    "title": "About Sonatyr",
+    "close": "Close",
+    "desc": "Local-first adaptive game music & audio studio built with Angular 22, Tauri 2, and Rust (sonatyr-core)."
+  }
+}

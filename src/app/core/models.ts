@@ -1,0 +1,154 @@
+/**
+ * Exact snake_case mirror of `crates/sonatyr-core/src/models.ts` (Rust).
+ */
+
+export type ExportFormat = 'wav' | 'mp3' | 'ogg';
+export type TrackEngine = 'soundfont' | 'chiptune';
+export type PatternClef = 'treble' | 'bass' | 'grand' | 'percussion';
+
+export interface ProjectConfig {
+  schema_version: number;
+  name: string;
+  export_dir: string;
+  default_export_format: ExportFormat;
+  default_bpm: number;
+  default_soundfont: string | null;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface SongSummary {
+  id: string;
+  slug: string;
+  title: string;
+  bpm: number;
+  time_sig_num: number;
+  time_sig_den: number;
+  track_count: number;
+  stem_count: number;
+  updated_at: string;
+}
+
+export interface ProjectOverview {
+  root_path: string;
+  config: ProjectConfig;
+  songs: SongSummary[];
+}
+
+export interface StemDef {
+  id: string;
+  name: string;
+  color: string;
+  default_volume: number;
+}
+
+export interface SceneDef {
+  id: string;
+  name: string;
+  stem_volumes: Record<string, number>;
+}
+
+export interface TrackDef {
+  id: string;
+  name: string;
+  stem_id: string;
+  engine: TrackEngine;
+  gm_program: number;
+  is_percussion: boolean;
+  volume: number;
+  pan: number;
+  muted: boolean;
+  solo: boolean;
+  pattern_ids: string[];
+}
+
+export interface SongDocument {
+  schema_version: number;
+  id: string;
+  slug: string;
+  title: string;
+  bpm: number;
+  time_sig_num: number;
+  time_sig_den: number;
+  key_fifths: number;
+  intro_bars: number;
+  loop_start_bar: number;
+  loop_end_bar: number;
+  export_subpath: string;
+  stems: StemDef[];
+  scenes: SceneDef[];
+  tracks: TrackDef[];
+  updated_at: string;
+}
+
+export interface PatternNote {
+  id: string;
+  tick: number;
+  duration: number;
+  key: number;
+  velocity: number;
+  voice: number;
+  accidental: string | null;
+  tie_next: boolean;
+  arpeggio: boolean;
+}
+
+export interface PatternDocument {
+  schema_version: number;
+  id: string;
+  name: string;
+  bars: number;
+  clef: PatternClef;
+  notes: PatternNote[];
+}
+
+export interface SoundfontCandidate {
+  path: string;
+  name: string;
+  size_bytes: number;
+  is_builtin: boolean;
+}
+
+export interface PlaybackProgress {
+  key: string;
+  position_ms: number;
+  duration_ms: number;
+  is_playing: boolean;
+}
+
+export interface AudioStatus {
+  soundfont_path: string;
+  soundfont_name: string;
+  is_builtin: boolean;
+  gm_programs: number[];
+  sample_rate: number;
+  has_audio_device: boolean;
+}
+
+export interface RecentProject {
+  path: string;
+  name: string;
+  last_opened_at: string;
+}
+
+export interface MachineConfig {
+  recent_projects: RecentProject[];
+  soundfont_path: string | null;
+  language: string | null;
+}
+
+export interface AppInfo {
+  name: string;
+  version: string;
+  description: string;
+}
+
+export interface FolderCheckResult {
+  path: string;
+  exists: boolean;
+  has_project: boolean;
+  project_name: string | null;
+  suggested_name: string;
+}
+
+export const EVENT_PLAYBACK_PROGRESS = 'playback-progress';

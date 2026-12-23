@@ -1,0 +1,71 @@
+<div
+  class="studio-shell"
+  [class.is-resizing-col]="resizingPanel() === 'right-dock'"
+  [class.is-resizing-row]="resizingPanel() === 'timeline'"
+  [style.--right-dock-width.px]="layout.rightDockWidth()"
+  [style.--timeline-height.px]="layout.timelineHeight()"
+>
+  <app-topbar />
+
+  @if (project.hasActiveProject()) {
+    <div class="studio-workspace">
+      <app-studio-toolbar />
+      <app-studio-viewport />
+      @if (!layout.rightDockCollapsed()) {
+        <div
+          class="panel-splitter vertical"
+          [class.active]="resizingPanel() === 'right-dock'"
+          role="separator"
+          aria-orientation="vertical"
+          [attr.aria-label]="i18n.t('menu.toggleRightDock')"
+          [attr.aria-valuenow]="layout.rightDockWidth()"
+          aria-valuemin="240"
+          aria-valuemax="460"
+          tabindex="0"
+          (pointerdown)="startRightDockResize($event)"
+          (dblclick)="layout.setRightDockWidth(304)"
+        ></div>
+        <app-right-dock />
+      }
+    </div>
+
+    @if (!layout.timelineCollapsed()) {
+      <div
+        class="panel-splitter horizontal"
+        [class.active]="resizingPanel() === 'timeline'"
+        role="separator"
+        aria-orientation="horizontal"
+        [attr.aria-label]="i18n.t('menu.toggleTimeline')"
+        [attr.aria-valuenow]="layout.timelineHeight()"
+        aria-valuemin="96"
+        aria-valuemax="320"
+        tabindex="0"
+        (pointerdown)="startTimelineResize($event)"
+        (dblclick)="layout.setTimelineHeight(140)"
+      ></div>
+      <app-bottom-timeline />
+    }
+  } @else {
+    <app-welcome-screen />
+  }
+
+  @if (layout.aboutOpen()) {
+    <div class="modal-backdrop" (click)="layout.aboutOpen.set(false)">
+      <section class="about-modal" role="dialog" aria-modal="true" (click)="$event.stopPropagation()">
+        <header>
+          <img src="icon.svg" width="32" height="32" alt="" />
+          <div>
+            <h2>{{ i18n.t('about.title') }}</h2>
+            <span class="mono">v0.1.0 · dev.sonatyr.studio</span>
+          </div>
+        </header>
+        <p>{{ i18n.t('about.desc') }}</p>
+        <footer>
+          <button type="button" (click)="layout.aboutOpen.set(false)">
+            {{ i18n.t('about.close') }}
+          </button>
+        </footer>
+      </section>
+    </div>
+  }
+</div>

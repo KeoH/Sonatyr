@@ -1,0 +1,206 @@
+:root {
+  color-scheme: dark;
+
+  /* KeoH Game Suite unified obsidian/slate surface hierarchy (Spritarium-aligned) */
+  --bg-app: #0d1017;
+  --bg-panel: #131722;
+  --bg-surface: #1a2030;
+  --bg-surface-hover: #242c3d;
+  --bg-surface-active: #2b354a;
+  --bg-input: #0e121b;
+
+  --border-subtle: #232a3b;
+  --border-strong: #333d54;
+
+  --text-primary: #e6edf3;
+  --text-secondary: #8b949e;
+  --text-muted: #5b6576;
+
+  /* Sonatyr signature accents (Violet + Cyan) */
+  --accent: #8b5cf6;
+  --accent-hover: #a78bfa;
+  --accent-dim: rgba(139, 92, 246, 0.16);
+  --accent-border: rgba(139, 92, 246, 0.45);
+  --accent-text: #f5f3ff;
+
+  --cyan: #22d3ee;
+  --cyan-dim: rgba(34, 211, 238, 0.14);
+  --cyan-border: rgba(34, 211, 238, 0.4);
+
+  --emerald: #38d9a9;
+  --emerald-dim: rgba(56, 217, 169, 0.14);
+  --emerald-border: rgba(56, 217, 169, 0.42);
+
+  --amber: #f59e0b;
+  --amber-dim: rgba(245, 158, 11, 0.16);
+  --danger: #ef4444;
+  --danger-dim: rgba(239, 68, 68, 0.16);
+
+  --font-sans: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+  --font-mono: 'JetBrains Mono', 'Fira Code', ui-monospace, SFMono-Regular, Menlo, monospace;
+
+  --scrollbar-thumb: #4b5570;
+  --scrollbar-track: #141720;
+
+  --radius-sm: 4px;
+  --radius-md: 6px;
+  --radius-lg: 10px;
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  margin: 0;
+  padding: 0;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  background: var(--bg-app);
+  color: var(--text-primary);
+  font-family: var(--font-sans);
+  font-size: 13px;
+  line-height: 1.4;
+  -webkit-font-smoothing: antialiased;
+  user-select: none;
+  accent-color: var(--accent);
+}
+
+input,
+textarea,
+select {
+  user-select: text;
+  font-family: inherit;
+  color: var(--text-primary);
+}
+
+button {
+  font-family: inherit;
+  color: inherit;
+  cursor: pointer;
+}
+
+button:focus-visible,
+input:focus-visible,
+select:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 1px;
+}
+
+.mono {
+  font-family: var(--font-mono);
+}
+
+/* Scrollbar styling with WebKit fallback */
+.studio-scroll {
+  scrollbar-width: thin;
+  scrollbar-color: var(--scrollbar-thumb) var(--scrollbar-track);
+}
+
+@supports not (scrollbar-color: auto) {
+  .studio-scroll {
+    scrollbar-width: auto;
+  }
+
+  .studio-scroll::-webkit-scrollbar {
+    width: 8px;
+    height: 8px;
+  }
+
+  .studio-scroll::-webkit-scrollbar-thumb {
+    background: var(--scrollbar-thumb);
+    border-radius: 4px;
+  }
+
+  .studio-scroll::-webkit-scrollbar-track {
+    background: var(--scrollbar-track);
+  }
+}
+
+/* Native modal dialog rules */
+dialog.studio-dialog {
+  padding: 0;
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-lg);
+  background: var(--bg-panel);
+  color: var(--text-primary);
+  box-shadow: 0 24px 64px rgba(0, 0, 0, 0.65);
+  max-width: min(92vw, 560px);
+  width: 100%;
+}
+
+dialog.studio-dialog[open] {
+  display: flex;
+  flex-direction: column;
+}
+
+dialog.studio-dialog:modal {
+  overscroll-behavior: contain;
+}
+
+dialog.studio-dialog::backdrop {
+  background: rgba(6, 8, 13, 0.72);
+  backdrop-filter: blur(4px);
+  overflow: hidden;
+  overscroll-behavior: contain;
+}
+
+/* Native Popover application menus (Spritarium-aligned) */
+@supports not selector(:popover-open) {
+  [popover]:not(.\:popover-open) {
+    display: none;
+  }
+}
+
+.app-menu-popover {
+  margin: 0;
+  padding: 4px;
+  min-width: 224px;
+  background: var(--bg-surface);
+  color: var(--text-primary);
+  border: 1px solid var(--border-strong);
+  border-radius: 6px;
+  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.55), 0 2px 6px rgba(0, 0, 0, 0.35);
+  overflow: visible;
+}
+
+@supports (position-area: block-end) {
+  .app-menu-popover {
+    inset: auto;
+    position-area: block-end span-inline-end;
+    margin-block-start: 4px;
+    position-try-fallbacks: flip-block, flip-inline;
+  }
+}
+
+@supports not (position-area: block-end) {
+  .app-menu-popover {
+    position: fixed;
+    inset: auto;
+    margin: 0;
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .app-menu-popover {
+    transition: opacity 110ms ease-out, overlay 110ms allow-discrete, display 110ms allow-discrete;
+  }
+
+  [role='menubar']:has(> [popover]:popover-open) > [popover] {
+    transition: none;
+  }
+
+  @starting-style {
+    .app-menu-popover:popover-open {
+      opacity: 0;
+    }
+  }
+}
+
+.app-menu-popover:is(:popover-open, .\:popover-open) {
+  opacity: 1;
+}
