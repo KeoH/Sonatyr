@@ -67,6 +67,17 @@ pub fn run() {
             commands::create_song,
             commands::get_song,
             commands::delete_song,
+            commands::get_song_bundle,
+            commands::save_song_doc,
+            commands::save_pattern_doc,
+            commands::delete_pattern_doc,
+            commands::play_song,
+            commands::update_song_mix,
+            commands::play_pattern,
+            commands::pause_playback,
+            commands::seek_playback,
+            commands::get_encoder_capabilities,
+            commands::export_song,
         ])
         .run(tauri::generate_context!())
         .expect("error while running Sonatyr");

@@ -74,6 +74,17 @@ pub enum TrackEngine {
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct ClipDef {
+    pub id: String,
+    pub pattern_id: String,
+    pub start_bar: u32,
+    pub repeats: u32,
+    pub transpose: i8,
+    #[serde(default)]
+    pub muted: bool,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct TrackDef {
     pub id: String,
     pub name: String,
@@ -86,6 +97,8 @@ pub struct TrackDef {
     pub muted: bool,
     pub solo: bool,
     pub pattern_ids: Vec<String>,
+    #[serde(default)]
+    pub clips: Vec<ClipDef>,
 }
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
@@ -132,6 +145,66 @@ pub struct PatternNote {
     pub tie_next: bool,
     #[serde(default)]
     pub arpeggio: bool,
+    #[serde(default)]
+    pub staff: Option<String>,
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+pub struct SongBundle {
+    pub song: SongDocument,
+    pub patterns: BTreeMap<String, PatternDocument>,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, Default)]
+#[serde(rename_all = "snake_case")]
+pub enum ExportMode {
+    FullMix,
+    #[default]
+    AdaptiveStems,
+    Midi,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct ExportSongRequest {
+    pub slug: String,
+    pub format: ExportFormat,
+    pub mode: ExportMode,
+    pub seamless_loop: bool,
+    pub include_intro: bool,
+    pub write_manifest: bool,
+    pub target_subpath: Option<String>,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct ExportSongResult {
+    pub output_dir: String,
+    pub files: Vec<String>,
+    pub manifest_path: Option<String>,
+    pub sample_rate: u32,
+    pub loop_start_sample: u64,
+    pub loop_end_sample: u64,
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+pub struct DivyrManifest {
+    pub schema_version: u32,
+    pub name: String,
+    pub title: String,
+    pub bpm: u32,
+    pub time_signature: [u8; 2],
+    pub sample_rate: u32,
+    pub loop_start_sample: u64,
+    pub loop_end_sample: u64,
+    pub stems: BTreeMap<String, String>,
+    pub scenes: BTreeMap<String, BTreeMap<String, f32>>,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct EncoderCapabilities {
+    pub wav: bool,
+    pub midi: bool,
+    pub ogg: bool,
+    pub mp3: bool,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
