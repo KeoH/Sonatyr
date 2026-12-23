@@ -1,0 +1,21 @@
+[workspace]
+members = ["crates/sonatyr-core", "src-tauri"]
+resolver = "2"
+
+[profile.dev]
+debug = "line-tables-only"
+
+[profile.dev.package."*"]
+debug = false
+
+[profile.dev.package.rustysynth]
+opt-level = 3
+
+[profile.dev.package.cpal]
+opt-level = 3
+
+[profile.dev.package.midly]
+opt-level = 3
+
+[profile.release]
+codegen-units = 4

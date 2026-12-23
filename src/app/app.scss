@@ -1,0 +1,125 @@
+.studio-shell {
+  width: 100vw;
+  height: 100dvh;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  background: var(--bg-app);
+}
+
+.studio-shell.is-resizing-col {
+  cursor: col-resize;
+  user-select: none;
+}
+
+.studio-shell.is-resizing-row {
+  cursor: row-resize;
+  user-select: none;
+}
+
+.studio-workspace {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  overflow: hidden;
+}
+
+/* Resizable splitters (Spritarium pattern) */
+.panel-splitter {
+  flex-shrink: 0;
+  position: relative;
+  background: var(--border-subtle);
+  transition: background-color 120ms ease;
+  z-index: 10;
+}
+
+.panel-splitter::after {
+  content: '';
+  position: absolute;
+}
+
+.panel-splitter.vertical {
+  width: 4px;
+  cursor: col-resize;
+}
+
+.panel-splitter.vertical::after {
+  inset: 0 -2px;
+}
+
+.panel-splitter.horizontal {
+  height: 4px;
+  cursor: row-resize;
+}
+
+.panel-splitter.horizontal::after {
+  inset: -2px 0;
+}
+
+.panel-splitter:hover,
+.panel-splitter.active,
+.panel-splitter:focus-visible {
+  background: var(--accent);
+  outline: none;
+}
+
+.modal-backdrop {
+  position: fixed;
+  inset: 0;
+  background: rgba(6, 8, 13, 0.7);
+  backdrop-filter: blur(4px);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 100;
+}
+
+.about-modal {
+  width: min(92vw, 420px);
+  padding: 20px;
+  border-radius: var(--radius-lg);
+  background: var(--bg-panel);
+  border: 1px solid var(--border-strong);
+  box-shadow: 0 24px 64px rgba(0, 0, 0, 0.65);
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.about-modal header {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.about-modal h2 {
+  margin: 0;
+  font-size: 16px;
+}
+
+.about-modal span {
+  font-size: 11px;
+  color: var(--cyan);
+}
+
+.about-modal p {
+  margin: 0;
+  color: var(--text-secondary);
+  font-size: 12.5px;
+}
+
+.about-modal footer {
+  display: flex;
+  justify-content: flex-end;
+}
+
+.about-modal button {
+  height: 30px;
+  padding: 0 14px;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--accent);
+  background: var(--accent);
+  color: var(--accent-text);
+  font-weight: 600;
+  font-size: 12px;
+}
