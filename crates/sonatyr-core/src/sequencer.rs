@@ -5,7 +5,9 @@
 use std::collections::{BTreeMap, HashMap};
 
 use crate::midi::{TimedMidiEvent, TICKS_PER_QUARTER};
-use crate::models::{PatternDocument, PatternNote, SongDocument, TrackDef};
+use crate::models::{
+    ChannelEngine, ChiptunePatch, PatternDocument, PatternNote, SongDocument, TrackDef, TrackEngine,
+};
 
 pub const GM_PERCUSSION_CHANNEL: u8 = 9;
 const CC_VOLUME: u8 = 7;
@@ -165,6 +167,24 @@ fn resolve_pattern_notes(pattern: &PatternDocument) -> Vec<(u32, u32, u8, u8)> {
         }
     }
     out
+}
+
+/// Maps each track's assigned MIDI channel to either `Soundfont` or its `ChiptunePatch`.
+pub fn build_channel_engines(song: &SongDocument) -> Vec<(u8, ChannelEngine)> {
+    let channels = assign_track_channels(&song.tracks);
+    song.tracks
+        .iter()
+        .enumerate()
+        .map(|(i, track)| {
+            let eng = match track.engine {
+                TrackEngine::Chiptune => {
+                    ChannelEngine::Chiptune(track.chiptune_patch.clone().unwrap_or_else(ChiptunePatch::default))
+                }
+                TrackEngine::Soundfont => ChannelEngine::Soundfont,
+            };
+            (channels[i], eng)
+        })
+        .collect()
 }
 
 /// Computes live per-channel `(channel, volume_cc7, muted)` entries for `AudioEngine::set_channel_mix`.
@@ -460,6 +480,7 @@ mod tests {
                         transpose: 2,
                         muted: false,
                     }],
+                    chiptune_patch: None,
                 },
                 TrackDef {
                     id: "t2".into(),
@@ -481,6 +502,7 @@ mod tests {
                         transpose: 5, // ignored for percussion
                         muted: false,
                     }],
+                    chiptune_patch: None,
                 },
             ],
             updated_at: "2026-01-01T00:00:00Z".into(),

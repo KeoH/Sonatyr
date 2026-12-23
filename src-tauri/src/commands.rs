@@ -5,17 +5,23 @@ use std::path::{Path, PathBuf};
 use std::sync::{Arc, RwLock};
 
 use sonatyr_core::audio_engine::{render_events_to_wav, AudioEngine};
+use sonatyr_core::chiptune::chiptune_presets;
 use sonatyr_core::exporter::{detect_encoder_capabilities, export_song_bundle};
 use sonatyr_core::midi::{instrument_preview_events, note_preview_events_on_channel};
+use sonatyr_core::midi_input::{self, MidiInputEngine};
 use sonatyr_core::models::{
-    AppInfo, AudioStatus, EncoderCapabilities, ExportSongRequest, ExportSongResult,
-    FolderCheckResult, MachineConfig, PatternDocument, ProjectConfig, ProjectOverview, SongBundle,
-    SongDocument, SongSummary, SoundfontCandidate,
+    AppInfo, AudioStatus, ChannelEngine, ChiptunePatch, ChiptunePreset, EncoderCapabilities,
+    ExportSfxRequest, ExportSfxResult, ExportSongRequest, ExportSongResult, FolderCheckResult,
+    MachineConfig, MidiInputStatus, MidiPortInfo, PatternDocument, PatternNote, ProjectConfig,
+    ProjectOverview, SfxCategory, SfxDocument, SfxPreviewResult, SfxSummary, SongBundle,
+    SongDocument, SongSummary, SoundfontCandidate, TrackEngine,
 };
 use sonatyr_core::project;
 use sonatyr_core::sequencer::{
-    build_channel_mix, build_pattern_events, build_song_events, song_loop_range_us,
+    build_channel_engines, build_channel_mix, build_pattern_events, build_song_events,
+    song_loop_range_us,
 };
+use sonatyr_core::sfx;
 use sonatyr_core::soundfont;
 use tauri::State;
 
@@ -24,6 +30,7 @@ use crate::config::{self, AppDirs};
 pub struct AppState {
     pub dirs: AppDirs,
     pub engine: Arc<AudioEngine>,
+    pub midi_input: Arc<MidiInputEngine>,
     pub machine_config: RwLock<MachineConfig>,
     pub active_project_root: RwLock<Option<PathBuf>>,
 }
@@ -343,6 +350,29 @@ pub async fn delete_pattern_doc(
 }
 
 #[tauri::command]
+pub async fn list_chiptune_presets() -> Vec<ChiptunePreset> {
+    chiptune_presets()
+}
+
+#[tauri::command]
+pub async fn preview_chiptune_note(
+    state: State<'_, AppState>,
+    key: u8,
+    patch: ChiptunePatch,
+    velocity: Option<u8>,
+) -> Result<(), String> {
+    state
+        .engine
+        .set_channel_engines(&[(0, ChannelEngine::Chiptune(patch))]);
+    state.engine.set_channel_mix(&[(0, 108, false)]);
+    let (events, duration_us) =
+        note_preview_events_on_channel(key, 0, velocity.unwrap_or(100), 380, 0);
+    state
+        .engine
+        .play_sequence(&format!("chip:{key}"), events, duration_us, 0)
+}
+
+#[tauri::command]
 pub async fn play_song(
     state: State<'_, AppState>,
     bundle: SongBundle,
@@ -350,6 +380,8 @@ pub async fn play_song(
     start_ms: Option<u64>,
     loop_enabled: Option<bool>,
 ) -> Result<(), String> {
+    let engines = build_channel_engines(&bundle.song);
+    state.engine.set_channel_engines(&engines);
     let mix = build_channel_mix(&bundle.song, scene_volumes.as_ref());
     state.engine.set_channel_mix(&mix);
     let (events, duration_us) = build_song_events(&bundle.song, &bundle.patterns, None, None, false);
@@ -389,8 +421,16 @@ pub async fn play_pattern(
     gm_program: u8,
     is_percussion: bool,
     loop_enabled: Option<bool>,
+    engine: Option<TrackEngine>,
+    chiptune_patch: Option<ChiptunePatch>,
 ) -> Result<(), String> {
     let ch = if is_percussion { 9u8 } else { 0u8 };
+    let ch_engine = if matches!(engine, Some(TrackEngine::Chiptune)) {
+        ChannelEngine::Chiptune(chiptune_patch.unwrap_or_default())
+    } else {
+        ChannelEngine::Soundfont
+    };
+    state.engine.set_channel_engines(&[(ch, ch_engine)]);
     state.engine.set_channel_mix(&[(ch, 108, false)]);
     let (events, duration_us) = build_pattern_events(
         &pattern,
@@ -444,4 +484,140 @@ pub async fn export_song(
     })
     .await
     .map_err(|e| format!("Export task failed: {e}"))?
+}
+
+// ---------------------------------------------------------------------------
+// Procedural SFX Studio commands (Phase 2B)
+// ---------------------------------------------------------------------------
+
+#[tauri::command]
+pub async fn list_sfx(state: State<'_, AppState>) -> Result<Vec<SfxSummary>, String> {
+    let root = state.require_project_root()?;
+    sfx::list_sfx(&root)
+}
+
+#[tauri::command]
+pub async fn get_sfx(state: State<'_, AppState>, slug: String) -> Result<SfxDocument, String> {
+    let root = state.require_project_root()?;
+    sfx::load_sfx(&root, &slug)
+}
+
+#[tauri::command]
+pub async fn create_sfx_from_preset(
+    state: State<'_, AppState>,
+    category: SfxCategory,
+    name: Option<String>,
+) -> Result<SfxDocument, String> {
+    let root = state.require_project_root()?;
+    let seed = chrono::Utc::now().timestamp_nanos_opt().unwrap_or(42) as u64;
+    let doc = sfx::preset_sfx(category, name.as_deref(), seed);
+    sfx::save_sfx(&root, &doc)?;
+    Ok(doc)
+}
+
+#[tauri::command]
+pub async fn save_sfx_doc(state: State<'_, AppState>, doc: SfxDocument) -> Result<(), String> {
+    let root = state.require_project_root()?;
+    sfx::save_sfx(&root, &doc)
+}
+
+#[tauri::command]
+pub async fn delete_sfx_doc(state: State<'_, AppState>, slug: String) -> Result<(), String> {
+    let root = state.require_project_root()?;
+    sfx::delete_sfx(&root, &slug)
+}
+
+#[tauri::command]
+pub async fn preview_sfx(
+    state: State<'_, AppState>,
+    doc: SfxDocument,
+) -> Result<SfxPreviewResult, String> {
+    let sr = state.engine.sample_rate();
+    let pcm = sfx::synthesize_sfx(&doc, sr, 1.0, 1.0, 1.0, None);
+    let duration_ms = ((pcm.len() / 2) as u64 * 1000) / u64::from(sr.max(1));
+    let (waveform, peak) = sfx::waveform_peaks(&pcm, 128);
+    state.engine.play_pcm_oneshot(pcm, sr);
+    Ok(SfxPreviewResult {
+        duration_ms,
+        peak,
+        waveform,
+    })
+}
+
+#[tauri::command]
+pub async fn mutate_sfx_doc(doc: SfxDocument, amount: Option<f32>) -> Result<SfxDocument, String> {
+    let seed = chrono::Utc::now().timestamp_nanos_opt().unwrap_or(1337) as u64;
+    Ok(sfx::mutate_sfx(&doc, amount.unwrap_or(0.22), seed))
+}
+
+#[tauri::command]
+pub async fn export_sfx_doc(
+    state: State<'_, AppState>,
+    request: ExportSfxRequest,
+) -> Result<ExportSfxResult, String> {
+    let root = state.require_project_root()?;
+    let overview = project::open_project(&root)?;
+    let doc = sfx::load_sfx(&root, &request.slug)?;
+    let sr = state.engine.sample_rate();
+    tauri::async_runtime::spawn_blocking(move || {
+        sfx::export_sfx(&root, &overview.config, &doc, sr, &request)
+    })
+    .await
+    .map_err(|e| format!("SFX export failed: {e}"))?
+}
+
+// ---------------------------------------------------------------------------
+// USB-MIDI Input & Quantized Recording commands (Phase 2C)
+// ---------------------------------------------------------------------------
+
+#[tauri::command]
+pub async fn list_midi_ports() -> Result<Vec<MidiPortInfo>, String> {
+    Ok(midi_input::list_ports())
+}
+
+#[tauri::command]
+pub async fn get_midi_input_status(state: State<'_, AppState>) -> Result<MidiInputStatus, String> {
+    Ok(state.midi_input.status())
+}
+
+#[tauri::command]
+pub async fn connect_midi_port(
+    state: State<'_, AppState>,
+    port_id: String,
+) -> Result<MidiInputStatus, String> {
+    let status = state.midi_input.connect(&port_id)?;
+    state.engine.set_live_synth(status.monitoring);
+    Ok(status)
+}
+
+#[tauri::command]
+pub async fn disconnect_midi_port(state: State<'_, AppState>) -> Result<MidiInputStatus, String> {
+    state.engine.set_live_synth(false);
+    Ok(state.midi_input.disconnect())
+}
+
+#[tauri::command]
+pub async fn set_midi_monitoring(
+    state: State<'_, AppState>,
+    enabled: bool,
+) -> Result<MidiInputStatus, String> {
+    state.engine.set_live_synth(enabled);
+    Ok(state.midi_input.set_monitoring(enabled))
+}
+
+#[tauri::command]
+pub async fn start_midi_recording(state: State<'_, AppState>) -> Result<MidiInputStatus, String> {
+    state.midi_input.start_recording()
+}
+
+#[tauri::command]
+pub async fn stop_midi_recording_to_pattern(
+    state: State<'_, AppState>,
+    bpm: u32,
+    grid_ticks: u32,
+    total_ticks: u32,
+) -> Result<Vec<PatternNote>, String> {
+    state
+        .midi_input
+        .stop_recording_quantized(bpm, grid_ticks, total_ticks)
 }

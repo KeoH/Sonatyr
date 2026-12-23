@@ -9,6 +9,7 @@ import {
 import { FormsModule } from '@angular/forms';
 import { AudioStore } from '../../core/audio.store';
 import { I18nService } from '../../core/i18n/i18n.service';
+import { MidiInputStore } from '../../core/midi-input.store';
 import { PatternClef, PatternNote } from '../../core/models';
 import {
   barTicks,
@@ -113,6 +114,16 @@ interface NoteDrag {
             </button>
             <button type="button" class="btn-sm" [disabled]="!songStore.canRedo()" (click)="songStore.redo()">
               {{ i18n.t('arrange.redo') }}
+            </button>
+            <button
+              type="button"
+              class="btn-sm rec-btn"
+              [class.recording]="midi.recording()"
+              [title]="midi.recording() ? i18n.t('midi.stopRec') : i18n.t('midi.rec')"
+              (click)="midi.toggleRecording(gridTicks())"
+            >
+              <span class="rec-dot"></span>
+              <span>{{ midi.recording() ? i18n.t('midi.stopRec') : i18n.t('midi.rec') }}</span>
             </button>
             <button type="button" class="btn-sm primary" (click)="songStore.playSelectedPattern()">
               <app-icon name="play" [size]="12" />
@@ -425,6 +436,36 @@ interface NoteDrag {
     .btn-sm:disabled {
       opacity: 0.4;
       cursor: default;
+    }
+
+    .btn-sm.rec-btn {
+      border-color: rgba(239, 68, 68, 0.45);
+      color: #fca5a5;
+    }
+
+    .btn-sm.rec-btn.recording {
+      background: rgba(239, 68, 68, 0.22);
+      border-color: #ef4444;
+      color: #fee2e2;
+      font-weight: 700;
+    }
+
+    .rec-dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: #ef4444;
+      flex-shrink: 0;
+    }
+
+    .btn-sm.rec-btn.recording .rec-dot {
+      box-shadow: 0 0 8px rgba(239, 68, 68, 0.9);
+      animation: rec-pulse 0.9s ease-in-out infinite;
+    }
+
+    @keyframes rec-pulse {
+      0%, 100% { opacity: 1; }
+      50% { opacity: 0.3; }
     }
 
     .badge-cyan {
@@ -776,6 +817,7 @@ export class PianoRollViewComponent {
   readonly i18n = inject(I18nService);
   readonly songStore = inject(SongStore);
   readonly audio = inject(AudioStore);
+  readonly midi = inject(MidiInputStore);
   private readonly api = inject(TauriApiService);
 
   readonly Math = Math;

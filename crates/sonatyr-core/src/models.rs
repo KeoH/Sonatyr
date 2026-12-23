@@ -84,7 +84,73 @@ pub struct ClipDef {
     pub muted: bool,
 }
 
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, Default)]
+#[serde(rename_all = "snake_case")]
+pub enum ChipWaveform {
+    Pulse12,
+    #[default]
+    Pulse25,
+    Pulse50,
+    Triangle,
+    Sawtooth,
+    Sine,
+    Noise,
+    Fm2Op,
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+pub struct ChiptunePatch {
+    pub waveform: ChipWaveform,
+    pub attack_ms: f32,
+    pub decay_ms: f32,
+    pub sustain: f32,
+    pub release_ms: f32,
+    pub vibrato_rate_hz: f32,
+    pub vibrato_depth_cents: f32,
+    #[serde(default)]
+    pub arp_semitones: Vec<i8>,
+    pub arp_rate_hz: f32,
+    pub fm_ratio: f32,
+    pub fm_index: f32,
+    pub bitcrush_bits: u8,
+    pub sample_hold: u8,
+}
+
+impl Default for ChiptunePatch {
+    fn default() -> Self {
+        Self {
+            waveform: ChipWaveform::Pulse25,
+            attack_ms: 4.0,
+            decay_ms: 90.0,
+            sustain: 0.65,
+            release_ms: 110.0,
+            vibrato_rate_hz: 5.5,
+            vibrato_depth_cents: 10.0,
+            arp_semitones: Vec::new(),
+            arp_rate_hz: 30.0,
+            fm_ratio: 2.0,
+            fm_index: 1.8,
+            bitcrush_bits: 0,
+            sample_hold: 1,
+        }
+    }
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+pub struct ChiptunePreset {
+    pub id: String,
+    pub name: String,
+    pub patch: ChiptunePatch,
+}
+
+#[derive(Debug, Clone, PartialEq, Default)]
+pub enum ChannelEngine {
+    #[default]
+    Soundfont,
+    Chiptune(ChiptunePatch),
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct TrackDef {
     pub id: String,
     pub name: String,
@@ -99,6 +165,8 @@ pub struct TrackDef {
     pub pattern_ids: Vec<String>,
     #[serde(default)]
     pub clips: Vec<ClipDef>,
+    #[serde(default)]
+    pub chiptune_patch: Option<ChiptunePatch>,
 }
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
@@ -271,4 +339,172 @@ pub struct FolderCheckResult {
     pub has_project: bool,
     pub project_name: Option<String>,
     pub suggested_name: String,
+}
+
+// ---------------------------------------------------------------------------
+// Procedural SFX Studio (Phase 2B)
+// ---------------------------------------------------------------------------
+
+pub const SFX_SCHEMA_VERSION: u32 = 1;
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, Default)]
+#[serde(rename_all = "snake_case")]
+pub enum SfxWaveform {
+    #[default]
+    Square,
+    Sine,
+    Saw,
+    Triangle,
+    Noise,
+    Metallic,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, Default)]
+#[serde(rename_all = "snake_case")]
+pub enum SfxCategory {
+    Jump,
+    Coin,
+    Laser,
+    Hit,
+    Explosion,
+    Powerup,
+    UiClick,
+    Footstep,
+    Door,
+    #[default]
+    Custom,
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+pub struct SfxLayer {
+    pub id: String,
+    pub name: String,
+    pub enabled: bool,
+    pub waveform: SfxWaveform,
+    pub duty_cycle: f32,
+    pub delay_ms: f32,
+    pub duration_ms: f32,
+    pub start_freq_hz: f32,
+    pub end_freq_hz: f32,
+    pub freq_curve: f32, // 0.25..4.0 (1.0 = linear)
+    pub attack_ms: f32,
+    pub decay_ms: f32,
+    pub sustain: f32,
+    pub release_ms: f32,
+    pub vibrato_hz: f32,
+    pub vibrato_depth: f32,
+    pub lowpass_hz: f32,
+    pub highpass_hz: f32,
+    pub bitcrush_bits: u8,
+    pub gain: f32,
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+pub struct SfxVariationConfig {
+    pub count: u8,
+    pub pitch_jitter_pct: f32,
+    pub duration_jitter_pct: f32,
+    pub cutoff_jitter_pct: f32,
+    pub volume_jitter_pct: f32,
+    pub cooldown_ms: u32,
+    pub max_voices: u8,
+}
+
+impl Default for SfxVariationConfig {
+    fn default() -> Self {
+        Self {
+            count: 5,
+            pitch_jitter_pct: 6.0,
+            duration_jitter_pct: 5.0,
+            cutoff_jitter_pct: 10.0,
+            volume_jitter_pct: 8.0,
+            cooldown_ms: 40,
+            max_voices: 4,
+        }
+    }
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+pub struct SfxDocument {
+    pub schema_version: u32,
+    pub id: String,
+    pub slug: String,
+    pub name: String,
+    pub category: SfxCategory,
+    pub seed: u64,
+    pub master_gain: f32,
+    pub layers: Vec<SfxLayer>,
+    pub variation: SfxVariationConfig,
+    pub export_subpath: String,
+    pub updated_at: String,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct SfxSummary {
+    pub id: String,
+    pub slug: String,
+    pub name: String,
+    pub category: SfxCategory,
+    pub layer_count: usize,
+    pub updated_at: String,
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+pub struct SfxPreviewResult {
+    pub duration_ms: u64,
+    pub peak: f32,
+    pub waveform: Vec<f32>,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct ExportSfxRequest {
+    pub slug: String,
+    pub format: ExportFormat,
+    pub batch_variations: bool,
+    pub write_soundbank: bool,
+    pub target_subpath: Option<String>,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct ExportSfxResult {
+    pub output_dir: String,
+    pub files: Vec<String>,
+    pub soundbank_path: Option<String>,
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+pub struct DivyrSoundbank {
+    pub schema_version: u32,
+    pub name: String,
+    pub strategy: String,
+    pub files: Vec<String>,
+    pub volume_range: [f32; 2],
+    pub pitch_range: [f32; 2],
+    pub cooldown_ms: u32,
+    pub max_voices: u8,
+}
+
+// ---------------------------------------------------------------------------
+// USB-MIDI Input & Live Recording (Phase 2C)
+// ---------------------------------------------------------------------------
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct MidiPortInfo {
+    pub id: String,
+    pub name: String,
+    pub is_virtual: bool,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct MidiLiveNoteEvent {
+    pub key: u8,
+    pub velocity: u8,
+    pub is_note_on: bool,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, Default)]
+pub struct MidiInputStatus {
+    pub connected_port: Option<String>,
+    pub monitoring: bool,
+    pub recording: bool,
 }

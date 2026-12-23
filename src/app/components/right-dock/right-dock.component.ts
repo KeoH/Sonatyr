@@ -2,6 +2,7 @@ import { ChangeDetectionStrategy, Component, effect, inject, signal } from '@ang
 import { FormsModule } from '@angular/forms';
 import { AudioStore } from '../../core/audio.store';
 import { I18nService } from '../../core/i18n/i18n.service';
+import { MidiInputStore } from '../../core/midi-input.store';
 import { ExportFormat } from '../../core/models';
 import { ProjectStore } from '../../core/project.store';
 import { IconComponent } from '../icon/icon.component';
@@ -68,6 +69,79 @@ import { IconComponent } from '../icon/icon.component';
           <app-icon name="folder" [size]="13" />
           <span>{{ i18n.t('dock.browseSf2') }}</span>
         </button>
+      </section>
+
+      <!-- USB-MIDI Input section -->
+      <section class="dock-section">
+        <div class="section-head">
+          <h3>{{ i18n.t('midi.title') }}</h3>
+          <button
+            type="button"
+            class="icon-btn"
+            [title]="i18n.t('midi.refresh')"
+            (click)="midi.refreshPorts()"
+          >
+            <app-icon name="refresh" [size]="12" />
+          </button>
+        </div>
+
+        <label class="field">
+          <span>{{ i18n.t('midi.port') }}</span>
+          <select
+            [ngModel]="midi.selectedPortId()"
+            [disabled]="midi.isConnected()"
+            (ngModelChange)="midi.selectedPortId.set($event)"
+          >
+            @for (port of midi.ports(); track port.id) {
+              <option [value]="port.id">{{ port.name }}</option>
+            }
+          </select>
+        </label>
+
+        <div class="row-2">
+          @if (!midi.isConnected()) {
+            <button type="button" class="btn-dock primary" (click)="midi.connect()">
+              <span>{{ i18n.t('midi.connect') }}</span>
+            </button>
+          } @else {
+            <button type="button" class="btn-dock" (click)="midi.disconnect()">
+              <span>{{ i18n.t('midi.disconnect') }}</span>
+            </button>
+          }
+
+          <button
+            type="button"
+            class="btn-dock"
+            [class.monitor-on]="midi.monitoring()"
+            (click)="midi.setMonitoring(!midi.monitoring())"
+          >
+            <span>{{ i18n.t('midi.monitor') }}</span>
+          </button>
+        </div>
+
+        <div class="midi-status mono">
+          <span
+            class="midi-dot"
+            [class.connected]="midi.isConnected()"
+            [class.recording]="midi.recording()"
+          ></span>
+          @if (midi.recording()) {
+            <span class="rec-label">{{ i18n.t('midi.recording') }}</span>
+          } @else if (midi.activeKeys().length > 0) {
+            <span class="live-keys">{{ midi.activeKeysLabel() }}</span>
+          } @else if (midi.isConnected()) {
+            <span class="ok-label">{{ i18n.t('midi.connected') }}</span>
+          } @else {
+            <span class="idle-label">{{ i18n.t('midi.disconnected') }}</span>
+          }
+        </div>
+
+        @if (midi.lastNoteCount(); as count) {
+          <div class="midi-hint">{{ i18n.t('midi.recordedNotes').replace('{n}', '' + count) }}</div>
+        }
+        @if (midi.error(); as err) {
+          <div class="midi-error">{{ err }}</div>
+        }
       </section>
 
       <!-- Game Project Paths section -->
@@ -279,12 +353,83 @@ import { IconComponent } from '../icon/icon.component';
     .btn-dock.primary:hover {
       background: var(--accent-hover);
     }
+
+    .btn-dock.monitor-on {
+      border-color: var(--cyan-border);
+      background: var(--cyan-dim);
+      color: var(--cyan);
+    }
+
+    .midi-status {
+      display: flex;
+      align-items: center;
+      gap: 7px;
+      padding: 6px 8px;
+      border-radius: var(--radius-sm);
+      background: var(--bg-input);
+      border: 1px solid var(--border-subtle);
+      font-size: 11px;
+      min-height: 28px;
+    }
+
+    .midi-dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: var(--text-muted);
+      flex-shrink: 0;
+    }
+
+    .midi-dot.connected {
+      background: var(--emerald);
+      box-shadow: 0 0 6px rgba(16, 185, 129, 0.6);
+    }
+
+    .midi-dot.recording {
+      background: #ef4444;
+      box-shadow: 0 0 8px rgba(239, 68, 68, 0.85);
+      animation: midi-pulse 1s ease-in-out infinite;
+    }
+
+    @keyframes midi-pulse {
+      0%, 100% { opacity: 1; }
+      50% { opacity: 0.35; }
+    }
+
+    .live-keys {
+      color: var(--cyan);
+      font-weight: 700;
+    }
+
+    .ok-label {
+      color: var(--emerald);
+    }
+
+    .rec-label {
+      color: #f87171;
+      font-weight: 700;
+    }
+
+    .idle-label {
+      color: var(--text-muted);
+    }
+
+    .midi-hint {
+      font-size: 10.5px;
+      color: var(--text-secondary);
+    }
+
+    .midi-error {
+      font-size: 10.5px;
+      color: #f87171;
+    }
   `,
 })
 export class RightDockComponent {
   readonly i18n = inject(I18nService);
   readonly project = inject(ProjectStore);
   readonly audio = inject(AudioStore);
+  readonly midi = inject(MidiInputStore);
 
   exportDir = 'assets/audio';
   exportFormat: ExportFormat = 'wav';

@@ -41,7 +41,7 @@
     "pianoroll": "Piano Roll & Drums",
     "score": "Score Staff",
     "studio": "Audio Pad",
-    "sfx": "SFX Studio (Phase 2)"
+    "sfx": "SFX Studio"
   },
   "studio": {
     "songs": "Songs",
@@ -66,6 +66,36 @@
     "introLabel": "Intro",
     "comingSoonTitle": "Coming in {phase}",
     "comingSoonBody": "The {module} editor will build directly on the unified 480 TPQ pattern model initialized in Phase 0."
+  },
+  "sfx": {
+    "presets": "Game Presets",
+    "library": "SFX Library",
+    "emptyLibrary": "No SFX yet. Click a preset above to create one.",
+    "play": "Play",
+    "mutate": "Mutate",
+    "batchVariations": "Batch Variations",
+    "layers": "Synth Layers",
+    "addLayer": "Add Layer",
+    "pickPreset": "Select a preset or saved SFX on the left to start designing."
+  },
+  "chip": {
+    "toggleEngine": "Toggle SoundFont / Chiptune engine",
+    "presets": "Presets",
+    "test": "Test"
+  },
+  "midi": {
+    "title": "USB-MIDI Input",
+    "port": "Input Port",
+    "refresh": "Refresh MIDI ports",
+    "connect": "Connect",
+    "disconnect": "Disconnect",
+    "monitor": "Monitor",
+    "connected": "Connected · waiting for notes",
+    "disconnected": "Disconnected",
+    "recording": "Recording MIDI take…",
+    "rec": "Rec MIDI",
+    "stopRec": "Stop Rec",
+    "recordedNotes": "Added {n} quantized notes to pattern"
   },
   "score": {
     "tie": "Tie",

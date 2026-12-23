@@ -414,6 +414,7 @@ pub fn create_song(game_root: &Path, title: &str, bpm: u32) -> Result<SongDocume
             solo: false,
             pattern_ids: Vec::new(),
             clips: Vec::new(),
+            chiptune_patch: None,
         }],
         updated_at: now_iso(),
     };
@@ -459,6 +460,7 @@ fn create_starter_main_theme(game_root: &Path) -> Result<SongDocument, String> {
                 transpose: 0,
                 muted: false,
             }],
+            chiptune_patch: None,
         },
         TrackDef {
             id: "trk_lead".to_string(),
@@ -480,6 +482,7 @@ fn create_starter_main_theme(game_root: &Path) -> Result<SongDocument, String> {
                 transpose: 0,
                 muted: false,
             }],
+            chiptune_patch: None,
         },
         TrackDef {
             id: "trk_drums".to_string(),
@@ -501,6 +504,7 @@ fn create_starter_main_theme(game_root: &Path) -> Result<SongDocument, String> {
                 transpose: 0,
                 muted: false,
             }],
+            chiptune_patch: None,
         },
     ];
     save_song(game_root, &doc)?;

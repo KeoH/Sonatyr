@@ -9,15 +9,17 @@ use std::sync::{Arc, OnceLock};
 
 use rustysynth::SoundFont;
 
-use crate::audio_engine::render_events_offline;
+use crate::audio_engine::render_events_offline_with_engines;
 use crate::fs_util::write_json_atomic;
 use crate::midi::{write_smf_multitrack, TimedMidiEvent};
 use crate::models::{
-    DivyrManifest, EncoderCapabilities, ExportFormat, ExportMode, ExportSongRequest,
-    ExportSongResult, ProjectConfig, SongBundle,
+    ChannelEngine, DivyrManifest, EncoderCapabilities, ExportFormat, ExportMode,
+    ExportSongRequest, ExportSongResult, ProjectConfig, SongBundle,
 };
 use crate::project::{resolve_export_path, slugify};
-use crate::sequencer::{build_multitrack_midi, build_song_events, song_loop_range_us};
+use crate::sequencer::{
+    build_channel_engines, build_multitrack_midi, build_song_events, song_loop_range_us,
+};
 use crate::wav::WavWriter;
 
 const LOOP_TAIL_SECS: f64 = 2.0;
@@ -49,35 +51,48 @@ pub fn detect_encoder_capabilities() -> EncoderCapabilities {
 }
 
 /// Renders events linearly (with natural reverb tail) into interleaved stereo `f32` PCM.
+pub fn render_linear_pcm_with_engines(
+    sound_font: Arc<SoundFont>,
+    sample_rate: u32,
+    events: Vec<TimedMidiEvent>,
+    duration_us: u64,
+    engines: &[(u8, ChannelEngine)],
+) -> Result<Vec<f32>, String> {
+    let mut pcm = Vec::new();
+    render_events_offline_with_engines(
+        sound_font,
+        events,
+        duration_us,
+        sample_rate,
+        engines,
+        |chunk| {
+            pcm.extend_from_slice(chunk);
+            Ok(())
+        },
+    )?;
+    Ok(pcm)
+}
+
 pub fn render_linear_pcm(
     sound_font: Arc<SoundFont>,
     sample_rate: u32,
     events: Vec<TimedMidiEvent>,
     duration_us: u64,
 ) -> Result<Vec<f32>, String> {
-    let mut pcm = Vec::new();
-    render_events_offline(sound_font, events, duration_us, sample_rate, |chunk| {
-        pcm.extend_from_slice(chunk);
-        Ok(())
-    })?;
-    Ok(pcm)
+    render_linear_pcm_with_engines(sound_font, sample_rate, events, duration_us, &[])
 }
 
-/// Renders events with sample-exact loop-tail wrapping:
-/// any release/reverb ring past `loop_end_us` is folded back onto `[loop_start_frame..loop_end_frame)`
-/// so looping playback has zero click or abrupt cutoff.
-///
-/// Returns `(interleaved_stereo_pcm, loop_start_frame, loop_end_frame)`.
-pub fn render_loop_wrapped_pcm(
+/// Renders events with sample-exact loop-tail wrapping and per-channel synth engines.
+pub fn render_loop_wrapped_pcm_with_engines(
     sound_font: Arc<SoundFont>,
     sample_rate: u32,
     events: Vec<TimedMidiEvent>,
     loop_start_us: u64,
     loop_end_us: u64,
     include_intro: bool,
+    engines: &[(u8, ChannelEngine)],
 ) -> Result<(Vec<f32>, u64, u64), String> {
     let end_us = loop_end_us.max(loop_start_us.saturating_add(100_000));
-    // Cut events at loop end and close open notes + sustain so the tail rings out naturally.
     let mut trimmed: Vec<TimedMidiEvent> = events
         .into_iter()
         .filter(|e| e.time_us < end_us)
@@ -87,7 +102,7 @@ pub fn render_loop_wrapped_pcm(
         trimmed.push(TimedMidiEvent::new(end_us, vec![0xB0 | ch, 123, 0]));
     }
 
-    let raw = render_linear_pcm(sound_font, sample_rate, trimmed, end_us)?;
+    let raw = render_linear_pcm_with_engines(sound_font, sample_rate, trimmed, end_us, engines)?;
     let total_raw_frames = raw.len() / 2;
 
     let sr = f64::from(sample_rate);
@@ -113,7 +128,6 @@ pub fn render_loop_wrapped_pcm(
         }
     }
 
-    // Fold the post-loop reverb/release tail back into the loop region.
     for t in 0..copy_tail {
         let src_f = raw_loop_end + t;
         let dst_f = out_start + (t % loop_len);
@@ -124,6 +138,25 @@ pub fn render_loop_wrapped_pcm(
     }
 
     Ok((out, out_start as u64, (out_start + loop_len) as u64))
+}
+
+pub fn render_loop_wrapped_pcm(
+    sound_font: Arc<SoundFont>,
+    sample_rate: u32,
+    events: Vec<TimedMidiEvent>,
+    loop_start_us: u64,
+    loop_end_us: u64,
+    include_intro: bool,
+) -> Result<(Vec<f32>, u64, u64), String> {
+    render_loop_wrapped_pcm_with_engines(
+        sound_font,
+        sample_rate,
+        events,
+        loop_start_us,
+        loop_end_us,
+        include_intro,
+        &[],
+    )
 }
 
 fn format_ext(format: ExportFormat) -> &'static str {
@@ -244,6 +277,7 @@ pub fn export_song_bundle(
         .map_err(|e| format!("Could not create export folder '{}': {e}", out_dir.display()))?;
 
     let (loop_start_us, loop_end_us) = song_loop_range_us(song);
+    let engines = build_channel_engines(song);
     let mut files = Vec::new();
     let mut manifest_path = None;
     let mut out_loop_start = 0u64;
@@ -260,16 +294,23 @@ pub fn export_song_bundle(
             let (events, duration_us) =
                 build_song_events(song, &bundle.patterns, None, None, true);
             let (pcm, ls, le) = if req.seamless_loop {
-                render_loop_wrapped_pcm(
+                render_loop_wrapped_pcm_with_engines(
                     sound_font,
                     sample_rate,
                     events,
                     loop_start_us,
                     loop_end_us,
                     req.include_intro,
+                    &engines,
                 )?
             } else {
-                let pcm = render_linear_pcm(sound_font, sample_rate, events, duration_us)?;
+                let pcm = render_linear_pcm_with_engines(
+                    sound_font,
+                    sample_rate,
+                    events,
+                    duration_us,
+                    &engines,
+                )?;
                 let frames = (pcm.len() / 2) as u64;
                 (pcm, 0, frames)
             };
@@ -289,20 +330,22 @@ pub fn export_song_bundle(
                 let (events, duration_us) =
                     build_song_events(song, &bundle.patterns, Some(&stem.id), None, true);
                 let (pcm, ls, le) = if req.seamless_loop {
-                    render_loop_wrapped_pcm(
+                    render_loop_wrapped_pcm_with_engines(
                         Arc::clone(&sound_font),
                         sample_rate,
                         events,
                         loop_start_us,
                         loop_end_us,
                         req.include_intro,
+                        &engines,
                     )?
                 } else {
-                    let pcm = render_linear_pcm(
+                    let pcm = render_linear_pcm_with_engines(
                         Arc::clone(&sound_font),
                         sample_rate,
                         events,
                         duration_us,
+                        &engines,
                     )?;
                     let frames = (pcm.len() / 2) as u64;
                     (pcm, 0, frames)

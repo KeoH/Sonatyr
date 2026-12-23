@@ -18,6 +18,7 @@ import { TopbarComponent } from './components/topbar/topbar.component';
 import { WelcomeScreenComponent } from './components/welcome-screen/welcome-screen.component';
 import { AudioStore } from './core/audio.store';
 import { I18nService } from './core/i18n/i18n.service';
+import { MidiInputStore } from './core/midi-input.store';
 import { ProjectStore } from './core/project.store';
 import { SongStore } from './core/song.store';
 import { UiLayoutStore } from './core/ui-layout.store';
@@ -42,6 +43,7 @@ export class AppComponent implements OnInit {
   readonly i18n = inject(I18nService);
   readonly project = inject(ProjectStore);
   readonly audio = inject(AudioStore);
+  readonly midi = inject(MidiInputStore);
   readonly layout = inject(UiLayoutStore);
   readonly songStore = inject(SongStore);
   private readonly destroyRef = inject(DestroyRef);
@@ -78,7 +80,11 @@ export class AppComponent implements OnInit {
     const savedLang = await this.project.loadMachineConfig();
     this.i18n.restoreSavedLanguage(savedLang);
     await this.audio.init();
-    this.destroyRef.onDestroy(() => this.audio.destroy());
+    await this.midi.init();
+    this.destroyRef.onDestroy(() => {
+      this.audio.destroy();
+      this.midi.dispose();
+    });
   }
 
   startRightDockResize(event: PointerEvent): void {
