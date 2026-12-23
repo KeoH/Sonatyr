@@ -239,4 +239,93 @@ export interface FolderCheckResult {
   suggested_name: string;
 }
 
+export type SfxWaveform = 'square' | 'sine' | 'saw' | 'triangle' | 'noise' | 'metallic';
+export type SfxCategory =
+  | 'jump'
+  | 'coin'
+  | 'laser'
+  | 'hit'
+  | 'explosion'
+  | 'powerup'
+  | 'ui_click'
+  | 'footstep'
+  | 'door'
+  | 'custom';
+
+export interface SfxLayer {
+  id: string;
+  name: string;
+  enabled: boolean;
+  waveform: SfxWaveform;
+  duty_cycle: number;
+  delay_ms: number;
+  duration_ms: number;
+  start_freq_hz: number;
+  end_freq_hz: number;
+  freq_curve: number;
+  attack_ms: number;
+  decay_ms: number;
+  sustain: number;
+  release_ms: number;
+  vibrato_hz: number;
+  vibrato_depth: number;
+  lowpass_hz: number;
+  highpass_hz: number;
+  bitcrush_bits: number;
+  gain: number;
+}
+
+export interface SfxVariationConfig {
+  count: number;
+  pitch_jitter_pct: number;
+  duration_jitter_pct: number;
+  cutoff_jitter_pct: number;
+  volume_jitter_pct: number;
+  cooldown_ms: number;
+  max_voices: number;
+}
+
+export interface SfxDocument {
+  schema_version: number;
+  id: string;
+  slug: string;
+  name: string;
+  category: SfxCategory;
+  seed: number;
+  master_gain: number;
+  layers: SfxLayer[];
+  variation: SfxVariationConfig;
+  export_subpath: string;
+  updated_at: string;
+}
+
+export interface SfxSummary {
+  id: string;
+  slug: string;
+  name: string;
+  category: SfxCategory;
+  layer_count: number;
+  updated_at: string;
+}
+
+export interface SfxPreviewResult {
+  duration_ms: number;
+  peak: number;
+  waveform: number[];
+}
+
+export interface ExportSfxRequest {
+  slug: string;
+  format: ExportFormat;
+  batch_variations: boolean;
+  write_soundbank: boolean;
+  target_subpath: string | null;
+}
+
+export interface ExportSfxResult {
+  output_dir: string;
+  files: string[];
+  soundbank_path: string | null;
+}
+
 export const EVENT_PLAYBACK_PROGRESS = 'playback-progress';

@@ -41,7 +41,7 @@
     "pianoroll": "Piano Roll y Batería",
     "score": "Partitura",
     "studio": "Pad de Audio",
-    "sfx": "Estudio SFX (Fase 2)"
+    "sfx": "Estudio SFX"
   },
   "studio": {
     "songs": "Canciones",
@@ -66,6 +66,17 @@
     "introLabel": "Intro",
     "comingSoonTitle": "Próximamente en {phase}",
     "comingSoonBody": "El editor de {module} se construirá directamente sobre el modelo unificado de patrones a 480 TPQ iniciado en la Fase 0."
+  },
+  "sfx": {
+    "presets": "Presets de Juego",
+    "library": "Librería SFX",
+    "emptyLibrary": "Aún no hay SFX. Pulsa un preset arriba para crear uno.",
+    "play": "Reproducir",
+    "mutate": "Mutar",
+    "batchVariations": "Variaciones en lote",
+    "layers": "Capas de Síntesis",
+    "addLayer": "Añadir capa",
+    "pickPreset": "Selecciona un preset o SFX guardado a la izquierda para empezar."
   },
   "chip": {
     "toggleEngine": "Cambiar motor SoundFont / Chiptune",

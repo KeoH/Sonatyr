@@ -9,6 +9,8 @@ import {
   ChiptunePreset,
   EncoderCapabilities,
   EVENT_PLAYBACK_PROGRESS,
+  ExportSfxRequest,
+  ExportSfxResult,
   ExportSongRequest,
   ExportSongResult,
   FolderCheckResult,
@@ -17,6 +19,10 @@ import {
   PlaybackProgress,
   ProjectConfig,
   ProjectOverview,
+  SfxCategory,
+  SfxDocument,
+  SfxPreviewResult,
+  SfxSummary,
   SongBundle,
   SongDocument,
   SongSummary,
@@ -209,6 +215,38 @@ export class TauriApiService {
 
   exportSong(request: ExportSongRequest): Promise<ExportSongResult> {
     return this.call<ExportSongResult>('export_song', { request });
+  }
+
+  listSfx(): Promise<SfxSummary[]> {
+    return this.call<SfxSummary[]>('list_sfx');
+  }
+
+  getSfx(slug: string): Promise<SfxDocument> {
+    return this.call<SfxDocument>('get_sfx', { slug });
+  }
+
+  createSfxFromPreset(category: SfxCategory, name?: string): Promise<SfxDocument> {
+    return this.call<SfxDocument>('create_sfx_from_preset', { category, name: name ?? null });
+  }
+
+  saveSfxDoc(doc: SfxDocument): Promise<void> {
+    return this.call<void>('save_sfx_doc', { doc });
+  }
+
+  deleteSfxDoc(slug: string): Promise<void> {
+    return this.call<void>('delete_sfx_doc', { slug });
+  }
+
+  previewSfx(doc: SfxDocument): Promise<SfxPreviewResult> {
+    return this.call<SfxPreviewResult>('preview_sfx', { doc });
+  }
+
+  mutateSfxDoc(doc: SfxDocument, amount?: number): Promise<SfxDocument> {
+    return this.call<SfxDocument>('mutate_sfx_doc', { doc, amount: amount ?? null });
+  }
+
+  exportSfxDoc(request: ExportSfxRequest): Promise<ExportSfxResult> {
+    return this.call<ExportSfxResult>('export_sfx_doc', { request });
   }
 
   async pickFolder(title: string): Promise<string | null> {

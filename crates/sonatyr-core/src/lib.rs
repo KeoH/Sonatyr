@@ -10,6 +10,7 @@ pub mod models;
 pub mod project;
 pub mod sequencer;
 pub mod sf2_builder;
+pub mod sfx;
 pub mod soundfont;
 pub mod wav;
 
@@ -39,4 +40,8 @@ pub use sequencer::{
     assign_track_channels, bar_ticks, build_channel_engines, build_channel_mix,
     build_multitrack_midi, build_pattern_events, build_song_events, song_loop_range_us,
     song_total_bars, ticks_to_us, GM_PERCUSSION_CHANNEL,
+};
+pub use sfx::{
+    delete_sfx, export_sfx, list_sfx, load_sfx, mutate_sfx, preset_sfx, save_sfx, synthesize_sfx,
+    waveform_peaks,
 };

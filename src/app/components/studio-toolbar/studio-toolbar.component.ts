@@ -15,7 +15,7 @@ const TOOLS: readonly ToolItem[] = [
   { mode: 'pianoroll', icon: 'piano', labelKey: 'toolbar.pianoroll' },
   { mode: 'score', icon: 'staff', labelKey: 'toolbar.score' },
   { mode: 'studio', icon: 'music', labelKey: 'toolbar.studio' },
-  { mode: 'sfx', icon: 'waveform', labelKey: 'toolbar.sfx', phase: 'P2' },
+  { mode: 'sfx', icon: 'waveform', labelKey: 'toolbar.sfx' },
 ];
 
 @Component({

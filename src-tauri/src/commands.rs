@@ -10,8 +10,9 @@ use sonatyr_core::exporter::{detect_encoder_capabilities, export_song_bundle};
 use sonatyr_core::midi::{instrument_preview_events, note_preview_events_on_channel};
 use sonatyr_core::models::{
     AppInfo, AudioStatus, ChannelEngine, ChiptunePatch, ChiptunePreset, EncoderCapabilities,
-    ExportSongRequest, ExportSongResult, FolderCheckResult, MachineConfig, PatternDocument,
-    ProjectConfig, ProjectOverview, SongBundle, SongDocument, SongSummary, SoundfontCandidate,
+    ExportSfxRequest, ExportSfxResult, ExportSongRequest, ExportSongResult, FolderCheckResult,
+    MachineConfig, PatternDocument, ProjectConfig, ProjectOverview, SfxCategory, SfxDocument,
+    SfxPreviewResult, SfxSummary, SongBundle, SongDocument, SongSummary, SoundfontCandidate,
     TrackEngine,
 };
 use sonatyr_core::project;
@@ -19,6 +20,7 @@ use sonatyr_core::sequencer::{
     build_channel_engines, build_channel_mix, build_pattern_events, build_song_events,
     song_loop_range_us,
 };
+use sonatyr_core::sfx;
 use sonatyr_core::soundfont;
 use tauri::State;
 
@@ -480,4 +482,84 @@ pub async fn export_song(
     })
     .await
     .map_err(|e| format!("Export task failed: {e}"))?
+}
+
+// ---------------------------------------------------------------------------
+// Procedural SFX Studio commands (Phase 2B)
+// ---------------------------------------------------------------------------
+
+#[tauri::command]
+pub async fn list_sfx(state: State<'_, AppState>) -> Result<Vec<SfxSummary>, String> {
+    let root = state.require_project_root()?;
+    sfx::list_sfx(&root)
+}
+
+#[tauri::command]
+pub async fn get_sfx(state: State<'_, AppState>, slug: String) -> Result<SfxDocument, String> {
+    let root = state.require_project_root()?;
+    sfx::load_sfx(&root, &slug)
+}
+
+#[tauri::command]
+pub async fn create_sfx_from_preset(
+    state: State<'_, AppState>,
+    category: SfxCategory,
+    name: Option<String>,
+) -> Result<SfxDocument, String> {
+    let root = state.require_project_root()?;
+    let seed = chrono::Utc::now().timestamp_nanos_opt().unwrap_or(42) as u64;
+    let doc = sfx::preset_sfx(category, name.as_deref(), seed);
+    sfx::save_sfx(&root, &doc)?;
+    Ok(doc)
+}
+
+#[tauri::command]
+pub async fn save_sfx_doc(state: State<'_, AppState>, doc: SfxDocument) -> Result<(), String> {
+    let root = state.require_project_root()?;
+    sfx::save_sfx(&root, &doc)
+}
+
+#[tauri::command]
+pub async fn delete_sfx_doc(state: State<'_, AppState>, slug: String) -> Result<(), String> {
+    let root = state.require_project_root()?;
+    sfx::delete_sfx(&root, &slug)
+}
+
+#[tauri::command]
+pub async fn preview_sfx(
+    state: State<'_, AppState>,
+    doc: SfxDocument,
+) -> Result<SfxPreviewResult, String> {
+    let sr = state.engine.sample_rate();
+    let pcm = sfx::synthesize_sfx(&doc, sr, 1.0, 1.0, 1.0, None);
+    let duration_ms = ((pcm.len() / 2) as u64 * 1000) / u64::from(sr.max(1));
+    let (waveform, peak) = sfx::waveform_peaks(&pcm, 128);
+    state.engine.play_pcm_oneshot(pcm, sr);
+    Ok(SfxPreviewResult {
+        duration_ms,
+        peak,
+        waveform,
+    })
+}
+
+#[tauri::command]
+pub async fn mutate_sfx_doc(doc: SfxDocument, amount: Option<f32>) -> Result<SfxDocument, String> {
+    let seed = chrono::Utc::now().timestamp_nanos_opt().unwrap_or(1337) as u64;
+    Ok(sfx::mutate_sfx(&doc, amount.unwrap_or(0.22), seed))
+}
+
+#[tauri::command]
+pub async fn export_sfx_doc(
+    state: State<'_, AppState>,
+    request: ExportSfxRequest,
+) -> Result<ExportSfxResult, String> {
+    let root = state.require_project_root()?;
+    let overview = project::open_project(&root)?;
+    let doc = sfx::load_sfx(&root, &request.slug)?;
+    let sr = state.engine.sample_rate();
+    tauri::async_runtime::spawn_blocking(move || {
+        sfx::export_sfx(&root, &overview.config, &doc, sr, &request)
+    })
+    .await
+    .map_err(|e| format!("SFX export failed: {e}"))?
 }

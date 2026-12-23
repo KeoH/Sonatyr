@@ -80,6 +80,14 @@ pub fn run() {
             commands::seek_playback,
             commands::get_encoder_capabilities,
             commands::export_song,
+            commands::list_sfx,
+            commands::get_sfx,
+            commands::create_sfx_from_preset,
+            commands::save_sfx_doc,
+            commands::delete_sfx_doc,
+            commands::preview_sfx,
+            commands::mutate_sfx_doc,
+            commands::export_sfx_doc,
         ])
         .run(tauri::generate_context!())
         .expect("error while running Sonatyr");
