@@ -110,6 +110,7 @@ pub fn run() {
             commands::stop_midi_recording_to_pattern,
             commands::get_atelyr_status,
             commands::sync_atelyr_assets,
+            commands::export_score_pdf,
         ])
         .run(tauri::generate_context!())
         .expect("error while running Sonatyr");

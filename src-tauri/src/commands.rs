@@ -8,6 +8,7 @@ use sonatyr_core::atelyr;
 use sonatyr_core::audio_engine::{render_events_to_wav, AudioEngine};
 use sonatyr_core::chiptune::chiptune_presets;
 use sonatyr_core::exporter::{detect_encoder_capabilities, export_song_bundle};
+use sonatyr_core::fs_util::atomic_write;
 use sonatyr_core::midi::{instrument_preview_events, note_preview_events_on_channel};
 use sonatyr_core::midi_input::{self, MidiInputEngine};
 use sonatyr_core::models::{
@@ -613,6 +614,42 @@ pub async fn sync_atelyr_assets(
     let overview = project::open_project(&root)?;
     let _ = atelyr::sync_export_dir(&root, &overview.config.export_dir, status)?;
     Ok(atelyr::inspect_atelyr_audio(&root, &overview.config.export_dir))
+}
+
+// ---------------------------------------------------------------------------
+// Vector PDF Score Export command (Phase 3C)
+// ---------------------------------------------------------------------------
+
+#[tauri::command]
+pub async fn export_score_pdf(
+    state: State<'_, AppState>,
+    dest_path: Option<String>,
+    file_name: String,
+    pdf_bytes: Vec<u8>,
+) -> Result<String, String> {
+    if pdf_bytes.is_empty() || !pdf_bytes.starts_with(b"%PDF-") {
+        return Err("Invalid PDF payload".to_string());
+    }
+    let out = if let Some(explicit) = dest_path.filter(|s| !s.trim().is_empty()) {
+        PathBuf::from(explicit)
+    } else {
+        let root = state.require_project_root()?;
+        let overview = project::open_project(&root)?;
+        let safe_name = file_name
+            .replace(['/', '\\'], "_")
+            .trim()
+            .to_string();
+        let name = if safe_name.is_empty() {
+            "score.pdf".to_string()
+        } else if safe_name.to_ascii_lowercase().ends_with(".pdf") {
+            safe_name
+        } else {
+            format!("{safe_name}.pdf")
+        };
+        project::resolve_export_path(&root, &overview.config.export_dir, &format!("scores/{name}"))?
+    };
+    atomic_write(&out, &pdf_bytes)?;
+    Ok(out.to_string_lossy().into_owned())
 }
 
 // ---------------------------------------------------------------------------

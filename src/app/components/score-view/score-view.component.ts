@@ -33,6 +33,7 @@ import {
   xOfTick,
   yOfStep,
 } from '../../core/score/pattern-score';
+import { buildPatternScorePdf } from '../../core/score/score-pdf';
 import { SongStore } from '../../core/song.store';
 import { TauriApiService } from '../../core/tauri-api.service';
 import { IconComponent } from '../icon/icon.component';
@@ -163,6 +164,21 @@ const VALUE_LABELS: Record<NoteKind, string> = {
             >
               <span class="rec-dot"></span>
               <span>{{ midi.recording() ? i18n.t('midi.stopRec') : i18n.t('midi.rec') }}</span>
+            </button>
+            <button
+              type="button"
+              class="btn-sm"
+              [disabled]="!pat || pat.clef === 'percussion' || exportingPdf()"
+              (click)="exportPdf()"
+            >
+              <app-icon name="export" [size]="12" />
+              <span>{{
+                exportingPdf()
+                  ? i18n.t('score.exportingPdf')
+                  : pdfSavedFlash()
+                    ? i18n.t('score.pdfSaved')
+                    : i18n.t('score.exportPdf')
+              }}</span>
             </button>
             <button type="button" class="btn-sm primary" (click)="songStore.playSelectedPattern()">
               <app-icon name="play" [size]="12" />
@@ -584,6 +600,8 @@ export class ScoreViewComponent {
   readonly spelling = signal<Spelling>(null);
   readonly selectedNoteId = signal<string | null>(null);
   readonly hoverHit = signal<ScoreHit | null>(null);
+  readonly exportingPdf = signal<boolean>(false);
+  readonly pdfSavedFlash = signal<boolean>(false);
 
   readonly melodicPatterns = computed(() =>
     this.songStore.patternsList().filter((p) => p.clef !== 'percussion'),
@@ -734,6 +752,46 @@ export class ScoreViewComponent {
       notes: p.notes.filter((n) => n.id !== noteId),
     }));
     if (this.selectedNoteId() === noteId) this.selectedNoteId.set(null);
+  }
+
+  async exportPdf(): Promise<void> {
+    const song = this.songStore.song();
+    const pat = this.songStore.selectedPattern();
+    if (!song || !pat || pat.clef === 'percussion' || this.exportingPdf()) return;
+
+    this.exportingPdf.set(true);
+    try {
+      const pdfBytes = buildPatternScorePdf({
+        songTitle: song.title,
+        bpm: song.bpm,
+        timeSigNum: song.time_sig_num,
+        timeSigDen: song.time_sig_den,
+        keyFifths: song.key_fifths,
+        pattern: pat,
+      });
+      const safeName = `${pat.name.toLowerCase().replace(/[^a-z0-9_-]+/g, '_').replace(/^_+|_+$/g, '') || 'score'}.pdf`;
+
+      if (this.api.available) {
+        const dest = await this.api.pickSavePdfPath(this.i18n.t('score.exportPdf'), safeName);
+        if (!dest) return;
+        await this.api.exportScorePdf(pdfBytes, safeName, dest);
+      } else {
+        const copy = new Uint8Array(pdfBytes.byteLength);
+        copy.set(pdfBytes);
+        const blob = new Blob([copy], { type: 'application/pdf' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = safeName;
+        a.click();
+        URL.revokeObjectURL(url);
+      }
+
+      this.pdfSavedFlash.set(true);
+      setTimeout(() => this.pdfSavedFlash.set(false), 1800);
+    } finally {
+      this.exportingPdf.set(false);
+    }
   }
 
   @HostListener('window:keydown', ['$event'])

@@ -1,7 +1,7 @@
 import { Injectable } from '@angular/core';
 import { invoke } from '@tauri-apps/api/core';
 import { listen, UnlistenFn } from '@tauri-apps/api/event';
-import { open } from '@tauri-apps/plugin-dialog';
+import { open, save } from '@tauri-apps/plugin-dialog';
 import {
   AppInfo,
   AtelyrAssetStatus,
@@ -262,6 +262,30 @@ export class TauriApiService {
 
   syncAtelyrAssets(status: AtelyrAssetStatus): Promise<AtelyrSyncSummary> {
     return this.call<AtelyrSyncSummary>('sync_atelyr_assets', { status });
+  }
+
+  exportScorePdf(
+    pdfBytes: Uint8Array,
+    fileName: string,
+    destPath: string | null = null,
+  ): Promise<string> {
+    return this.call<string>('export_score_pdf', {
+      destPath,
+      fileName,
+      pdfBytes: Array.from(pdfBytes),
+    });
+  }
+
+  async pickSavePdfPath(title: string, defaultName: string): Promise<string | null> {
+    if (!this.available) {
+      return null;
+    }
+    const result = await save({
+      title,
+      defaultPath: defaultName,
+      filters: [{ name: 'PDF Score', extensions: ['pdf'] }],
+    });
+    return typeof result === 'string' ? result : null;
   }
 
   listMidiPorts(): Promise<MidiPortInfo[]> {

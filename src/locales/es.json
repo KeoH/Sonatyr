@@ -99,6 +99,9 @@
   },
   "score": {
     "tie": "Ligadura",
+    "exportPdf": "Exportar PDF",
+    "exportingPdf": "Exportando…",
+    "pdfSaved": "PDF guardado",
     "hint": "Clic en el pentagrama para colocar nota · Teclas 1–5 duración · . puntillo · ↑/↓ mover grado · Supr borrar",
     "selectMelodic": "Selecciona un patrón melódico (Sol, Fa o Grand Staff) para editar la partitura."
   },
