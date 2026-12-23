@@ -1,5 +1,5 @@
 [workspace]
-members = ["crates/sonatyr-core", "src-tauri"]
+members = ["crates/sonatyr-core", "crates/sonatyr-cli", "src-tauri"]
 resolver = "2"
 
 [profile.dev]

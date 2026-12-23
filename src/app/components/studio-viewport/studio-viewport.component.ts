@@ -126,9 +126,9 @@ const SHORTCUT_MAP: Readonly<Record<string, number>> = {
             </button>
           }
         </div>
-        <span class="runtime-badge" [class.demo]="project.isDemoMode()">
-          {{ project.isDemoMode() ? i18n.t('studio.demoBadge') : i18n.t('studio.nativeBadge') }}
-        </span>
+        @if (project.isDemoMode()) {
+          <span class="runtime-badge demo">{{ i18n.t('studio.demoBadge') }}</span>
+        }
       </section>
 
       @if (layout.activeMode() === 'stems') {
@@ -297,6 +297,14 @@ const SHORTCUT_MAP: Readonly<Record<string, number>> = {
     </main>
   `,
   styles: `
+    :host {
+      flex: 1;
+      min-width: 0;
+      min-height: 0;
+      display: flex;
+      flex-direction: column;
+    }
+
     .viewport {
       flex: 1;
       min-width: 0;

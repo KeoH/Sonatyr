@@ -11,3 +11,5 @@ src-tauri/gen/schemas/
 *.swp
 *.tmp
 .*.tmp
+__pycache__/
+*.pyc

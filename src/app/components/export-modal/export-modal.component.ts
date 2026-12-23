@@ -2,6 +2,8 @@ import { ChangeDetectionStrategy, Component, effect, inject, signal } from '@ang
 import { FormsModule } from '@angular/forms';
 import { I18nService } from '../../core/i18n/i18n.service';
 import {
+  AtelyrAssetStatus,
+  AtelyrSyncSummary,
   EncoderCapabilities,
   ExportFormat,
   ExportMode,
@@ -96,6 +98,17 @@ import { IconComponent } from '../icon/icon.component';
                   {{ project.activeProject()?.config?.export_dir }}/{{ subpath }}
                 </small>
               </div>
+
+              @if (atelyrStatus()?.has_atelyr) {
+                <div class="field">
+                  <span>{{ i18n.t('atelyr.exportSyncLabel') }}</span>
+                  <select [(ngModel)]="atelyrSyncChoice">
+                    <option value="none">{{ i18n.t('atelyr.syncNone') }}</option>
+                    <option value="Placeholder">{{ i18n.t('atelyr.statusPlaceholder') }}</option>
+                    <option value="Final">{{ i18n.t('atelyr.statusFinal') }}</option>
+                  </select>
+                </div>
+              }
 
               @if (error(); as err) {
                 <div class="err-box">{{ err }}</div>
@@ -362,8 +375,10 @@ export class ExportModalComponent {
   includeIntro = false;
   writeManifest = true;
   subpath = 'music/main_theme';
+  atelyrSyncChoice: 'none' | AtelyrAssetStatus = 'Final';
 
   readonly caps = signal<EncoderCapabilities>({ wav: true, midi: true, ogg: true, mp3: true });
+  readonly atelyrStatus = signal<AtelyrSyncSummary | null>(null);
   readonly busy = signal(false);
   readonly error = signal<string | null>(null);
   readonly result = signal<ExportSongResult | null>(null);
@@ -386,6 +401,14 @@ export class ExportModalComponent {
               if (this.format === 'mp3' && !c.mp3) this.format = 'wav';
             })
             .catch(() => {});
+          if (!this.project.isDemoMode()) {
+            this.api
+              .getAtelyrStatus()
+              .then((st) => this.atelyrStatus.set(st))
+              .catch(() => this.atelyrStatus.set(null));
+          } else {
+            this.atelyrStatus.set(null);
+          }
         }
       }
     });
@@ -431,6 +454,10 @@ export class ExportModalComponent {
         include_intro: this.includeIntro,
         write_manifest: this.writeManifest,
         target_subpath: this.subpath,
+        atelyr_status:
+          this.atelyrStatus()?.has_atelyr && this.atelyrSyncChoice !== 'none'
+            ? this.atelyrSyncChoice
+            : null,
       });
       this.result.set(res);
     } catch (e) {

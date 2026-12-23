@@ -151,6 +151,16 @@ export interface SongBundle {
   patterns: Record<string, PatternDocument>;
 }
 
+export type AtelyrAssetStatus = 'Placeholder' | 'Final';
+
+export interface AtelyrSyncSummary {
+  has_atelyr: boolean;
+  meta_path: string;
+  tracked_audio_count: number;
+  placeholder_count: number;
+  final_count: number;
+}
+
 export interface ExportSongRequest {
   slug: string;
   format: ExportFormat;
@@ -159,6 +169,7 @@ export interface ExportSongRequest {
   include_intro: boolean;
   write_manifest: boolean;
   target_subpath: string | null;
+  atelyr_status?: AtelyrAssetStatus | null;
 }
 
 export interface ExportSongResult {
@@ -320,6 +331,7 @@ export interface ExportSfxRequest {
   batch_variations: boolean;
   write_soundbank: boolean;
   target_subpath: string | null;
+  atelyr_status?: AtelyrAssetStatus | null;
 }
 
 export interface ExportSfxResult {

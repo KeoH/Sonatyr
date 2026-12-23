@@ -135,6 +135,41 @@ interface NoteDrag {
           </div>
         </section>
 
+        @if (midi.recording()) {
+          <section class="rec-hud mono">
+            <div class="rec-hud-left">
+              <span class="rec-dot pulse"></span>
+              <strong>{{ i18n.t('midi.recordingInto', { pattern: midi.recordingTargetPatternName(), track: midi.recordingTargetTrackName() }) }}</strong>
+              <span class="hud-pill">{{ i18n.t('midi.barBeat', { bar: midi.recordingBar(), beat: midi.recordingBeat() }) }}</span>
+              <span class="hud-pill">{{ i18n.t('midi.capturedNotes', { n: midi.livePreviewNotes().length }) }}</span>
+              @for (kn of midi.activeKeyNames(); track kn) {
+                <span class="key-pill">{{ kn }}</span>
+              }
+            </div>
+            <div class="rec-hud-right">
+              <button
+                type="button"
+                class="btn-sm"
+                [class.metro-on]="midi.metronomeEnabled()"
+                (click)="midi.metronomeEnabled.update(v => !v)"
+              >
+                {{ i18n.t('midi.metronome') }}
+              </button>
+              <button type="button" class="btn-sm" (click)="midi.cancelRecording()">
+                {{ i18n.t('midi.cancelRec') }}
+              </button>
+              <button type="button" class="btn-sm rec-stop" (click)="midi.stopAndCommitToPattern(gridTicks())">
+                {{ i18n.t('midi.stopAndSave') }}
+              </button>
+            </div>
+          </section>
+        } @else if (midi.lastCommitSummary(); as summary) {
+          <div class="commit-toast mono">
+            <app-icon name="check" [size]="12" />
+            <span>{{ summary }}</span>
+          </div>
+        }
+
         @if (pat) {
           @if (isPercussionMode()) {
             <!-- PERCUSSION STEP SEQUENCER -->
@@ -260,6 +295,7 @@ interface NoteDrag {
                         [class.black]="isBlackKey(midi)"
                         [class.c-note]="midi % 12 === 0"
                         [class.in-scale]="inScale(midi)"
+                        [class.midi-live]="this.midi.activeKeys().includes(midi)"
                         (click)="auditionKey(midi, 96, false)"
                       >
                         {{ noteName(midi) }}
@@ -295,6 +331,7 @@ interface NoteDrag {
                         <div
                           class="pr-note"
                           [class.selected]="selectedNoteId() === note.id"
+                          [class.just-recorded]="midi.recentlyCommittedIds().has(note.id)"
                           [style.left.px]="tickToPx(note.tick)"
                           [style.top.px]="(maxMidi - note.key) * rowH + 1"
                           [style.width.px]="Math.max(10, tickToPx(note.duration) - 1)"
@@ -312,7 +349,22 @@ interface NoteDrag {
                       }
                     }
 
-                    @if (playheadPx() !== null) {
+                    @if (midi.recording()) {
+                      @for (ln of midi.livePreviewNotes(); track ln.tempId) {
+                        @if (ln.key >= minMidi && ln.key <= maxMidi) {
+                          <div
+                            class="pr-note live-rec"
+                            [style.left.px]="tickToPx(ln.startTick)"
+                            [style.top.px]="(maxMidi - ln.key) * rowH + 1"
+                            [style.width.px]="Math.max(10, tickToPx(ln.durationTicks) - 1)"
+                            [style.height.px]="rowH - 2"
+                          >
+                            <span class="n-lbl mono">{{ noteName(ln.key) }}</span>
+                          </div>
+                        }
+                      }
+                      <div class="pr-playhead rec" [style.left.px]="tickToPx(midi.recordingTick())"></div>
+                    } @else if (playheadPx() !== null) {
                       <div class="pr-playhead" [style.left.px]="playheadPx()"></div>
                     }
                   </div>
@@ -343,6 +395,14 @@ interface NoteDrag {
     }
   `,
   styles: `
+    :host {
+      flex: 1;
+      min-width: 0;
+      min-height: 0;
+      display: flex;
+      flex-direction: column;
+    }
+
     .pr-root {
       flex: 1;
       min-height: 0;
@@ -692,6 +752,13 @@ interface NoteDrag {
       border-left: 2px solid var(--accent);
     }
 
+    .piano-label.midi-live {
+      background: rgba(34, 211, 238, 0.28);
+      color: #cffafe;
+      border-left: 3px solid var(--cyan);
+      font-weight: 700;
+    }
+
     .grid-area {
       position: relative;
       flex-shrink: 0;
@@ -745,6 +812,21 @@ interface NoteDrag {
       z-index: 3;
     }
 
+    .pr-note.live-rec {
+      background: rgba(239, 68, 68, 0.72);
+      border-color: #fca5a5;
+      color: #fff;
+      box-shadow: 0 0 10px rgba(239, 68, 68, 0.6);
+      pointer-events: none;
+      z-index: 3;
+    }
+
+    .pr-note.just-recorded {
+      box-shadow: 0 0 10px rgba(56, 217, 169, 0.85);
+      border-color: var(--emerald);
+      z-index: 3;
+    }
+
     .n-lbl {
       font-size: 9px;
       font-weight: 700;
@@ -768,6 +850,81 @@ interface NoteDrag {
       background: var(--cyan);
       pointer-events: none;
       z-index: 4;
+    }
+
+    .pr-playhead.rec {
+      background: #ef4444;
+      box-shadow: 0 0 8px rgba(239, 68, 68, 0.9);
+      z-index: 5;
+    }
+
+    .rec-hud {
+      padding: 6px 14px;
+      background: rgba(127, 29, 29, 0.28);
+      border-bottom: 1px solid rgba(239, 68, 68, 0.5);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
+      font-size: 11px;
+      color: #fee2e2;
+      flex-shrink: 0;
+    }
+
+    .rec-hud-left,
+    .rec-hud-right {
+      display: flex;
+      align-items: center;
+      gap: 7px;
+      flex-wrap: wrap;
+    }
+
+    .rec-dot.pulse {
+      box-shadow: 0 0 8px rgba(239, 68, 68, 0.9);
+      animation: rec-pulse 0.85s ease-in-out infinite;
+    }
+
+    .hud-pill {
+      padding: 1px 7px;
+      border-radius: 999px;
+      background: rgba(15, 23, 42, 0.55);
+      border: 1px solid rgba(248, 113, 113, 0.35);
+      font-size: 10.5px;
+    }
+
+    .key-pill {
+      padding: 1px 6px;
+      border-radius: 4px;
+      background: var(--cyan-dim);
+      border: 1px solid var(--cyan-border);
+      color: var(--cyan);
+      font-weight: 700;
+    }
+
+    .btn-sm.metro-on {
+      border-color: var(--cyan-border);
+      background: var(--cyan-dim);
+      color: var(--cyan);
+    }
+
+    .btn-sm.rec-stop {
+      background: #dc2626;
+      border-color: #ef4444;
+      color: #fff;
+      font-weight: 600;
+    }
+
+    .commit-toast {
+      padding: 4px 14px;
+      background: var(--emerald-dim);
+      border-bottom: 1px solid var(--emerald-border);
+      color: var(--emerald);
+      font-size: 11px;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-shrink: 0;
     }
 
     .vel-lane {

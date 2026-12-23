@@ -347,6 +347,14 @@ impl MidiInputEngine {
         ))
     }
 
+    pub fn cancel_recording(&self) -> MidiInputStatus {
+        self.stop_sim_thread();
+        self.shared.recording.store(false, Ordering::SeqCst);
+        *lock(&self.shared.record_t0) = None;
+        lock(&self.shared.events).clear();
+        self.status()
+    }
+
     fn start_sim_thread(&self) -> Result<(), String> {
         self.stop_sim_thread();
         let (stop_tx, stop_rx) = mpsc::channel::<()>();

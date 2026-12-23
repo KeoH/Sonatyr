@@ -19,7 +19,38 @@
     "previewArpeggio": "Probar arpegio del instrumento",
     "stopPlayback": "Detener reproducción",
     "reloadSoundfonts": "Reescanear SoundFonts",
+    "settings": "Preferencias…",
     "about": "Acerca de Sonatyr"
+  },
+  "settings": {
+    "title": "Preferencias",
+    "tabGeneral": "General",
+    "tabAudio": "Audio y SoundFont",
+    "tabMidi": "Entrada MIDI",
+    "tabProject": "Proyecto",
+    "language": "Idioma",
+    "languageHint": "Elige el idioma de la interfaz de Sonatyr.",
+    "application": "Aplicación",
+    "version": "Versión",
+    "bundleId": "ID de app"
+  },
+  "inspector": {
+    "track": "Pista seleccionada",
+    "name": "Nombre",
+    "stem": "Stem",
+    "volume": "Volumen",
+    "pan": "Paneo",
+    "clip": "Clip seleccionado",
+    "songOverview": "Resumen de canción",
+    "pattern": "Patrón activo",
+    "notes": "Notas",
+    "clearNotes": "Limpiar notas",
+    "midiCapture": "Captura MIDI",
+    "configure": "Configurar…",
+    "armedTarget": "Destino",
+    "notation": "Notación",
+    "sfxOutput": "Salida SFX",
+    "soundbank": "SoundBank Divyr"
   },
   "welcome": {
     "start": "Iniciar",
@@ -50,7 +81,6 @@
     "create": "Crear",
     "deleteSong": "Eliminar canción",
     "demoBadge": "Modo Demo Web",
-    "nativeBadge": "Audio Rust Nativo",
     "padTitle": "Pad Interactivo del Motor de Audio",
     "padSubtitle": "Haz clic en las teclas o pulsa A W S E D F T G Y H U J K en tu teclado para probar el SoundFont activo en tiempo real.",
     "instrument": "Instrumento GM",
@@ -95,10 +125,19 @@
     "recording": "Grabando toma MIDI…",
     "rec": "Grabar MIDI",
     "stopRec": "Detener grab.",
+    "metronome": "Metrónomo",
+    "cancelRec": "Cancelar",
+    "stopAndSave": "Parar y guardar",
+    "recordingInto": "Grabando en {pattern} ({track})",
+    "barBeat": "Compás {bar} · Pulso {beat}",
+    "capturedNotes": "{n} notas",
     "recordedNotes": "Se añadieron {n} notas cuantizadas al patrón"
   },
   "score": {
     "tie": "Ligadura",
+    "exportPdf": "Exportar PDF",
+    "exportingPdf": "Exportando…",
+    "pdfSaved": "PDF guardado",
     "hint": "Clic en el pentagrama para colocar nota · Teclas 1–5 duración · . puntillo · ↑/↓ mover grado · Supr borrar",
     "selectMelodic": "Selecciona un patrón melódico (Sol, Fa o Grand Staff) para editar la partitura."
   },
@@ -149,6 +188,15 @@
     "run": "Exportar",
     "exporting": "Renderizando…",
     "done": "Exportación completada"
+  },
+  "atelyr": {
+    "badge": "Atelyr Sync",
+    "exportSyncLabel": "Estado en Atelyr (.atelyr/assets-meta.json)",
+    "syncNone": "No actualizar Atelyr",
+    "statusPlaceholder": "Marcar exportados como Placeholder",
+    "statusFinal": "Marcar exportados como Final",
+    "final": "Final",
+    "placeholder": "Placeholder"
   },
   "dock": {
     "title": "Inspector",

@@ -1,6 +1,7 @@
 import { Injectable, signal } from '@angular/core';
 
 export type StudioMode = 'studio' | 'stems' | 'pianoroll' | 'score' | 'sfx';
+export type SettingsTab = 'general' | 'audio' | 'midi' | 'project';
 
 const STORAGE_KEY_DOCK = 'sonatyr.rightDockWidth';
 const STORAGE_KEY_TIMELINE = 'sonatyr.timelineHeight';
@@ -26,6 +27,13 @@ export class UiLayoutStore {
   readonly timelineCollapsed = signal<boolean>(false);
   readonly aboutOpen = signal<boolean>(false);
   readonly exportOpen = signal<boolean>(false);
+  readonly settingsOpen = signal<boolean>(false);
+  readonly settingsTab = signal<SettingsTab>('general');
+
+  openSettings(tab: SettingsTab = 'general'): void {
+    this.settingsTab.set(tab);
+    this.settingsOpen.set(true);
+  }
 
   setMode(mode: StudioMode): void {
     this.activeMode.set(mode);
