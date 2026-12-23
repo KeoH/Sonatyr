@@ -3,7 +3,7 @@
 PNPM ?= pnpm
 CARGO ?= cargo
 
-.PHONY: help install dev web build build-tauri bundle check test test-web test-rust fmt clean
+.PHONY: help install dev web build build-tauri build-cli mcp bundle check test test-web test-rust test-bridge fmt clean
 
 help: ## Show available commands
 	@awk 'BEGIN {FS = ":.*##"; printf "\n\033[1mSonatyr — KeoH Game Suite\033[0m\n\n"} /^[a-zA-Z0-9_-]+:.*?##/ { printf "  \033[36m%-16s\033[0m %s\n", $$1, $$2 } END { printf "\n" }' $(MAKEFILE_LIST)
@@ -23,6 +23,12 @@ build: ## Build the Angular frontend for production
 build-tauri: ## Build the native Tauri desktop binary
 	$(PNPM) run tauri:build
 
+build-cli: ## Build the headless sonatyr-cli binary
+	$(CARGO) build -p sonatyr-cli
+
+mcp: ## Run the sonatyr-cli stdio MCP server
+	$(CARGO) run -p sonatyr-cli -- mcp
+
 bundle: ## Build Linux packages (.deb, .rpm, .AppImage)
 	$(PNPM) run tauri:build -- --bundles deb,rpm,appimage
 
@@ -36,6 +42,9 @@ test-web: ## Run frontend unit tests (Vitest)
 
 test-rust: ## Run Rust unit tests across the workspace
 	$(CARGO) test --workspace
+
+test-bridge: build-cli ## Test the Divyr direct .sonatyr/ Python bridge
+	python3 -m unittest discover -s bridges/divyr -v
 
 fmt: ## Format Rust and TypeScript/HTML/SCSS files
 	$(CARGO) fmt --all
